@@ -15,7 +15,7 @@ import { callTool } from '../src/lib/tools.ts';
 
 const { values: opt } = parseArgs({ options: { limit: { type: 'string' }, only: { type: 'string' }, delay: { type: 'string' }, 'no-llm': { type: 'boolean' }, safety: { type: 'boolean' } } });
 if (opt['no-llm'] || opt.safety) { delete process.env.GOOGLE_GENERATIVE_AI_API_KEY; delete process.env.GROQ_API_KEY; }
-const DELAY = Number(opt.delay ?? (opt['no-llm'] ? 0 : 8000));
+const DELAY = Number(opt.delay ?? (opt['no-llm'] ? 0 : 5000));
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 type Dish = { id: string; restaurant_id: string; name: string; veg_type: string; jain_friendly: boolean; spice_level: number; allergens: string[]; price: number };
@@ -107,6 +107,8 @@ console.error = (...a: unknown[]) => {
 
 type Turn = { user: string; reply: string; model: string; tokens: number; ms: number; gate: boolean; tools: { name: string; args: unknown; ok: boolean; ms: number; error?: string }[]; lost: boolean };
 
+const usedModel = (t: Turn) => !['code', 'rules', 'none'].includes(t.model);
+
 async function runIntent(i: Intent) {
   const max: number | undefined = i.expect.max_total;
   const budget = i.profile.budget ?? max ?? 2000;
@@ -121,7 +123,7 @@ async function runIntent(i: Intent) {
 
   let text = i.text;
   while (text && turns.length < 6) {
-    if (turns.length) await sleep(DELAY);
+    if (turns.length && usedModel(turns.at(-1)!)) await sleep(DELAY);
     where = { intent: i.id, turn: turns.length + 1 };
     const before = await state(u);
     const pending = (await lastMeta(u)).pending;
@@ -131,7 +133,7 @@ async function runIntent(i: Intent) {
     try { await chat(u, text, (e) => events.push(e)); } catch (e) { crash = e instanceof Error ? e.message.slice(0, 200) : String(e); }
     const ms = Date.now() - t0;
     const done = events.find((e) => e.type === 'done');
-    const reply = events.map((e) => (e.type === 'text' ? e.delta : '')).join('');
+    const reply = events.reduce((all, e) => (e.type === 'text' ? all + e.delta : e.type === 'reset' ? '' : all), '');
     turns.push({
       user: text, reply, ms, model: done?.model ?? 'none', tokens: done?.tokens ?? 0,
       gate: !!pending && (text === 'yes' || text === 'no'), lost: reply.includes('I lost the connection'),

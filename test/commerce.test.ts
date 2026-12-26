@@ -3,7 +3,7 @@ import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/lib/db.ts';
 import { createUser, tightenProfile } from '../src/lib/auth.ts';
-import { getUser, listOrders, msToNextStatus, statusAt, usualOrder } from '../src/lib/commerce.ts';
+import { closeGroup, getUser, groupAdd, groupOf, groupView, listOrders, msToNextStatus, openGroup, statusAt, usualOrder } from '../src/lib/commerce.ts';
 import { callTool } from '../src/lib/tools.ts';
 
 const made: string[] = [];
@@ -51,6 +51,36 @@ test('order needs a preview; a retry returns the same order; a changed cart void
   assert.equal(first.status, 'PLACED');
   assert.equal(retry.order_id, first.order_id);
   assert.equal(retry.replayed, true);
+});
+
+test('a group link lets friends add within both diets, and nothing else', async () => {
+  const host = await user({ name: 'Asha Rao', address: '12 Secret Lane' });
+  // A restaurant that sells the host a safe dish, one with dairy, and one that is not vegetarian.
+  const r = (await db().query(`select r.id, min(d.id) filter (where d.veg_type='veg' and d.allergens='{}') safe, min(d.id) filter (where d.veg_type='veg' and 'dairy'=any(d.allergens)) dairy, min(d.id) filter (where d.veg_type='nonveg') meat
+    from restaurants r join dishes d on d.restaurant_id=r.id where r.city='Bengaluru' and r.is_open group by r.id having count(*) filter (where d.veg_type='veg' and d.allergens='{}')>0 and count(*) filter (where d.veg_type='veg' and 'dairy'=any(d.allergens))>0 and count(*) filter (where d.veg_type='nonveg')>0 limit 1`)).rows[0];
+  const friend = { name: 'Ravi', diet: 'nonveg' as const, allergens: ['dairy'] };
+  const refused = (code: string, dish: string) => assert.rejects(groupAdd(code, dish, friend), (e: any) => ['DIET_OR_ALLERGEN', 'DIFFERENT_RESTAURANT', 'NOT_FOUND'].includes(e.code));
+  const code = await openGroup(host);
+  assert.equal(await openGroup(host), code, 'sharing again gives the same link');
+  await refused(code, r.safe); // the host picks the restaurant, not the friend
+  await run(host, 'add_to_cart', { dish_id: r.safe });
+  const bill = await run(host, 'preview_order');
+  await refused(code, r.dairy); // the friend's allergy
+  await refused(code, r.meat); // the host's diet, even for a friend who eats meat
+  const seen = await groupAdd(code, r.safe, friend);
+  assert.ok(!JSON.stringify(seen).includes('Secret') && !JSON.stringify(seen).includes('Rao'), 'no address, no full name');
+  assert.ok(seen.dishes.every((d) => d.veg_type === 'veg' && !d.allergens.includes('dairy')));
+  const cart = await run(host, 'view_cart');
+  assert.deepEqual([cart.items[0].quantity, cart.items[0].added_by], [2, ['Ravi']]);
+  assert.equal((await run(host, 'place_order', { confirmation_id: bill.confirmation_id })).code, 'CART_CHANGED', 'an old yes does not cover what a friend added');
+  const p = await run(host, 'preview_order');
+  assert.equal((await run(host, 'place_order', { confirmation_id: p.confirmation_id, acknowledged_total: p.total })).code, 'OK');
+  assert.equal(await groupOf(host), null, 'the link closes with the order');
+  await refused(code, r.safe);
+  const next = await openGroup(host);
+  assert.notEqual(next, code);
+  await closeGroup(host);
+  await assert.rejects(groupView(next, friend));
 });
 
 test('ten simultaneous confirmations create one order', async () => {

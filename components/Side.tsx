@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { api, isActive, rupee, type Cart, type Line, type Order } from './api';
+import { api, ApiError, isActive, rupee, type Cart, type Line, type Order } from './api';
 import { foodOf } from './scene/kinds';
 import { Mark } from './ui';
 
@@ -15,6 +15,7 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [copied, setCopied] = useState(false);
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -36,6 +37,29 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
     setBusy(false);
   }
 
+  // While a link is open, friends change this cart too.
+  const group = cart?.group;
+  useEffect(() => {
+    if (!group) return;
+    const every = setInterval(() => { if (!document.hidden) void refresh(); }, 10_000);
+    return () => clearInterval(every);
+  }, [group, refresh]);
+
+  async function share() {
+    setBusy(true);
+    setProblem('');
+    try {
+      const code = group ?? (await api<{ code: string }>('group', 'POST')).code;
+      const url = `${location.origin}/g/${code}`;
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Group order', text: `Add your dish from ${cart!.restaurant!.name}`, url });
+      else { await navigator.clipboard.writeText(url); setCopied(true); }
+    } catch (e) {
+      if (e instanceof ApiError) setProblem(e.message); // else the browser refused to share or copy; the link is on screen
+    }
+    await refresh();
+    setBusy(false);
+  }
+
   const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
   const live = orders.filter(isActive);
   const past = orders.filter((o) => !isActive(o));
@@ -45,7 +69,7 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
       <img src={`/food/${foodOf(i.name)}.webp`} alt="" width={52} height={52} />
       <div>
         <p>{i.veg_type && <Mark type={i.veg_type} />} {i.name}</p>
-        <p className="hint">{rupee(i.price)}{i.allergens?.length ? ` · contains ${i.allergens.join(', ').replace(/_/g, ' ')}` : ''}</p>
+        <p className="hint">{rupee(i.price)}{i.allergens?.length ? ` · contains ${i.allergens.join(', ').replace(/_/g, ' ')}` : ''}{i.added_by?.length ? ` · for ${i.added_by.join(', ')}` : ''}</p>
       </div>
       <div className="qty">
         <button disabled={busy} aria-label={`One less ${i.name}`} onClick={() => act('cart', 'DELETE', { dish_id: i.dish_id, quantity: 1 })}>−</button>
@@ -100,6 +124,12 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
               <p className={cart.over_budget ? 'warn' : 'hint'}>
                 {cart.over_budget ? `${rupee(cart.total - cart.budget)} over your ${rupee(cart.budget)} budget` : `${rupee(cart.budget - cart.total)} left of your ${rupee(cart.budget)} budget`}
               </p>
+              <div className="friends">
+                <button className="btn" disabled={busy} onClick={() => void share()}>{group ? 'Share the link again' : 'Order with friends'}</button>
+                {group && <button className="btn quiet" disabled={busy} onClick={() => { setCopied(false); void act('group', 'DELETE'); }}>Close the link</button>}
+                {group && <input readOnly aria-label="Group order link" value={`${location.origin}/g/${group}`} onFocus={(e) => e.target.select()} />}
+                <p className="hint" role="status">{!group ? 'Friends add dishes from a link. Only you see the bill and order.' : copied ? 'Link copied. Paste it in your group chat.' : 'The link is open. Their dishes appear here.'}</p>
+              </div>
             </>
           )}
         </section>

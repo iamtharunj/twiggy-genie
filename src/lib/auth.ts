@@ -32,18 +32,25 @@ export async function userForToken(token: string | undefined | null, kind: 'api'
 
 export type ProfileInput = { name?: string; diet: string; allergens?: string[]; allergies?: string[]; city: string; budget?: number; address?: string | null; lat?: number | null; lng?: number | null };
 
-/** Unknown allergens are refused, never dropped: silently ignoring one could hurt someone. */
-export function cleanProfile(p: ProfileInput) {
-  const word = String(p.diet).toLowerCase().replace(/[^a-z]/g, '');
+export function cleanDiet(given: unknown): Diet {
+  const word = String(given).toLowerCase().replace(/[^a-z]/g, '');
   const diet = ({ vegetarian: 'veg', nonvegetarian: 'nonveg', eggitarian: 'eggetarian' }[word] ?? word) as Diet;
   if (!DIETS.includes(diet)) throw new AppError('BAD_PROFILE', `diet must be one of ${DIETS.join(', ')}`);
+  return diet;
+}
+
+/** Unknown allergens are refused, never dropped: silently ignoring one could hurt someone. */
+export const cleanAllergens = (given: string[]): string[] => [...new Set(given.flatMap((a) => {
+  const known = toAllergens(a);
+  if (!known) throw new AppError('BAD_PROFILE', `unknown allergen "${a}"; the menu data cannot guarantee it`);
+  return known;
+}))];
+
+export function cleanProfile(p: ProfileInput) {
+  const diet = cleanDiet(p.diet);
   const city = CITIES.find((c) => c.toLowerCase() === String(p.city).trim().toLowerCase().replace('bangalore', 'bengaluru'));
   if (!city) throw new AppError('BAD_PROFILE', `city must be one of ${CITIES.join(', ')}`);
-  const allergens = [...new Set([...(p.allergens ?? []), ...(p.allergies ?? [])].flatMap((a) => {
-    const known = toAllergens(a);
-    if (!known) throw new AppError('BAD_PROFILE', `unknown allergen "${a}"; the menu data cannot guarantee it`);
-    return known;
-  }))];
+  const allergens = cleanAllergens([...(p.allergens ?? []), ...(p.allergies ?? [])]);
   const budget = Math.round(p.budget ?? 500);
   if (!(budget > 0 && budget <= 100_000)) throw new AppError('BAD_PROFILE', 'budget must be between 1 and 100000');
   return { name: p.name?.trim().slice(0, 60) || 'Guest', diet, allergens, city, budget, address: p.address?.trim().slice(0, 200) || null, lat: p.lat ?? null, lng: p.lng ?? null };

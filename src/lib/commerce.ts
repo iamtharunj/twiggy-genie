@@ -134,10 +134,10 @@ export async function menu(userId: string, restaurantId: string) {
 async function readCart(q: Q, u: User) {
   const cart = (await q.query('select restaurant_id, version from carts where user_id=$1', [u.id])).rows[0];
   const items = (await q.query(
-    'select d.*, i.qty from cart_items i join dishes d on d.id=i.dish_id where i.user_id=$1 order by d.id', [u.id],
-  )).rows as (Dish & { qty: number })[];
+    'select d.*, i.qty, i.added_by from cart_items i join dishes d on d.id=i.dish_id where i.user_id=$1 order by d.id', [u.id],
+  )).rows as (Dish & { qty: number; added_by: string[] })[];
   const r = items.length ? ((await q.query('select * from restaurants where id=$1', [cart.restaurant_id])).rows[0] as Restaurant) : null;
-  const lines = items.map((d) => ({ dish_id: d.id, name: d.name, price: d.price, quantity: d.qty, line_total: d.price * d.qty, allergens: d.allergens, veg_type: d.veg_type }));
+  const lines = items.map((d) => ({ dish_id: d.id, name: d.name, price: d.price, quantity: d.qty, line_total: d.price * d.qty, allergens: d.allergens, veg_type: d.veg_type, ...(d.added_by.length ? { added_by: d.added_by } : {}) }));
   const total = lines.reduce((s, l) => s + l.line_total, 0);
   return {
     r, items, version: (cart?.version ?? 0) as number,
@@ -160,15 +160,19 @@ const bump = (c: pg.PoolClient, userId: string, restaurantId: string | null) =>
     [userId, restaurantId],
   );
 
-export async function addToCart(userId: string, a: { dish_id: string; quantity?: number; set_quantity?: boolean; replace_cart?: boolean }) {
+type Friend = { name: string } & Pick<User, 'diet' | 'allergens'>;
+
+export async function addToCart(userId: string, a: { dish_id: string; quantity?: number; set_quantity?: boolean; replace_cart?: boolean }, friend?: Friend) {
   return tx(async (c) => {
     const u = await lockUser(c, userId);
     const d = (await c.query('select * from dishes where id=$1', [a.dish_id])).rows[0] as Dish | undefined;
     if (!d) throw new AppError('NOT_FOUND', `no dish ${a.dish_id}`);
     const r = (await c.query('select * from restaurants where id=$1', [d.restaurant_id])).rows[0] as Restaurant;
     checkOrderable(u, r, d);
+    if (friend) checkOrderable({ ...u, diet: friend.diet, allergens: friend.allergens }, r, d);
 
     const current = await readCart(c, u);
+    if (friend && current.r?.id !== r.id) throw new AppError('DIFFERENT_RESTAURANT', 'this group order is from another restaurant now; reload the page');
     if (current.r && current.r.id !== r.id) {
       if (!a.replace_cart) throw new AppError('DIFFERENT_RESTAURANT', `Your cart has items from ${current.r.name}. Ask the user; to start again with ${r.name}, call add_to_cart with replace_cart true.`);
       await c.query('delete from cart_items where user_id=$1', [userId]);
@@ -178,8 +182,9 @@ export async function addToCart(userId: string, a: { dish_id: string; quantity?:
     const next = a.set_quantity ? qty : had + qty;
     if (next > 50) throw new AppError('TOO_MANY', 'at most 50 of one dish per order');
     await c.query(
-      `insert into cart_items (user_id, dish_id, qty) values ($1,$2,$3) on conflict (user_id, dish_id) do update set qty=$3`,
-      [userId, d.id, next],
+      `insert into cart_items (user_id, dish_id, qty, added_by) values ($1,$2,$3,$4)
+       on conflict (user_id, dish_id) do update set qty=$3, added_by=(select coalesce(array_agg(distinct x), '{}') from unnest(cart_items.added_by || $4) x)`,
+      [userId, d.id, next, friend ? [friend.name] : []],
     );
     await bump(c, userId, r.id);
     return (await readCart(c, u)).view;
@@ -209,6 +214,44 @@ export async function dropBlocked(c: pg.PoolClient, userId: string): Promise<str
   await c.query('delete from cart_items where user_id=$1 and dish_id = any($2)', [userId, bad.map((d) => d.id)]);
   await bump(c, userId, bad.length === items.length ? null : r!.id);
   return bad.map((d) => d.name);
+}
+
+// ---------------------------------------------------------------- group order through a shared link
+
+/** The host's open link, or null. */
+export async function groupOf(hostId: string): Promise<string | null> {
+  return (await db().query('select code from groups where host_id=$1 and expires_at > now()', [hostId])).rows[0]?.code ?? null;
+}
+export async function openGroup(hostId: string): Promise<string> {
+  const r = await db().query(
+    `insert into groups (code, host_id, expires_at) values ($1,$2, now() + interval '6 hours')
+     on conflict (host_id) do update set code = case when groups.expires_at > now() then groups.code else excluded.code end, expires_at = excluded.expires_at returning code`,
+    [randomBytes(12).toString('base64url'), hostId],
+  );
+  return r.rows[0].code;
+}
+export const closeGroup = (hostId: string, q: Q = db()) => q.query('delete from groups where host_id=$1', [hostId]);
+
+const hostOf = async (code: string): Promise<User> => {
+  const g = (await db().query('select host_id from groups where code=$1 and expires_at > now()', [code])).rows[0];
+  if (!g) throw new AppError('NOT_FOUND', 'This group order is closed. Ask your friend for a new link.');
+  return getUser(g.host_id);
+};
+/** What a friend sees: the first name, the restaurant and the dishes. Never the address, budget, diet or orders. */
+export async function groupView(code: string, friend: Omit<Friend, 'name'>) {
+  const host = await hostOf(code);
+  const { view, r } = await readCart(db(), host);
+  const dishes = r ? ((await db().query('select * from dishes where restaurant_id=$1 order by rating desc, id', [r.id])).rows as Dish[]) : [];
+  return {
+    host: host.name.split(' ')[0], city: host.city, restaurant: r?.name ?? null, open: !!r && !closedReason(r),
+    items: view.items.map((i) => ({ name: i.name, quantity: i.quantity, veg_type: i.veg_type, added_by: i.added_by ?? [] })),
+    dishes: dishes.filter((d) => !dishBlocks(host, d).length && !dishBlocks(friend, d).length)
+      .map((d) => ({ id: d.id, dish: d.name, restaurant: r!.name, price: d.price, veg_type: d.veg_type, spice: d.spice_level, rating: d.rating, allergens: d.allergens })),
+  };
+}
+export async function groupAdd(code: string, dishId: string, friend: Friend) {
+  await addToCart((await hostOf(code)).id, { dish_id: dishId }, friend);
+  return groupView(code, friend);
 }
 
 // ---------------------------------------------------------------- preview and order
@@ -260,6 +303,7 @@ export async function placeOrder(userId: string, a: { confirmation_id: string; a
     await c.query('insert into orders (id,user_id,restaurant_id,items,total,eta_minutes,preview_id) values ($1,$2,$3,$4,$5,$6,$7)', [orderId, userId, cart.r.id, JSON.stringify(cart.view.items), p.total, cart.view.eta_minutes, p.id]);
     await c.query('update previews set order_id=$2 where id=$1', [p.id, orderId]);
     await c.query('delete from cart_items where user_id=$1', [userId]);
+    await closeGroup(userId, c);
     await bump(c, userId, null);
     return { ...(await readOrder(c, userId, orderId)), replayed: false };
   });

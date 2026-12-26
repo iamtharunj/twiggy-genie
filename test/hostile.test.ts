@@ -1,5 +1,6 @@
 // Attacks on the safety rules. Runs against the database in DATABASE_URL (seeded). Creates its own users and deletes them.
 import { describe, test, after } from 'node:test';
+import { errorResponse } from '../src/lib/http.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { db } from '../src/lib/db.ts';
@@ -26,6 +27,17 @@ after(async () => {
   await db().query('delete from events where user_id = any($1)', [made]);
   await db().query('delete from users where id = any($1)', [made]);
   await db().end();
+});
+
+test('an unreachable database is a 503 that invites a retry, a bug is a 500', () => {
+  const quiet = console.error;
+  console.error = () => {};
+  const status = (e: unknown) => errorResponse(e).status;
+  assert.equal(status(new Error('timeout exceeded when trying to connect')), 503);
+  assert.equal(status(Object.assign(new Error('x'), { code: 'ECONNREFUSED' })), 503);
+  assert.equal(status(Object.assign(new Error('admin shutdown'), { code: '57P01' })), 503);
+  assert.equal(status(new TypeError('x is not a function')), 500);
+  console.error = quiet;
 });
 
 // Each test creates its own user, so they can overlap; the database pool allows five at a time.

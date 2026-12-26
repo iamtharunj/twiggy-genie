@@ -1,10 +1,10 @@
 // One registry of tools. MCP, the REST API and the web agent all call these, so they cannot disagree.
 import { z } from 'zod';
 import * as commerce from './commerce.ts';
-import { db } from './db.ts';
+import { db, isDown } from './db.ts';
 import { toAllergens } from './policy.ts';
 
-const line = z.object({ dish_id: z.string(), name: z.string(), price: z.number(), quantity: z.number(), line_total: z.number(), allergens: z.array(z.string()).optional(), veg_type: z.string().optional() });
+const line = z.object({ dish_id: z.string(), name: z.string(), price: z.number(), quantity: z.number(), line_total: z.number(), allergens: z.array(z.string()).optional(), veg_type: z.string().optional(), added_by: z.array(z.string()).optional().describe('friends who added it in a group order') });
 const cart = {
   restaurant: z.object({ id: z.string(), name: z.string() }).nullable(), items: z.array(line), total: z.number(), budget: z.number(),
   over_budget: z.boolean(), eta_minutes: z.number().nullable(),
@@ -117,7 +117,7 @@ export async function callTool(userId: string, name: string, args: unknown, sour
     out = { ok: true, data: (await t.run(userId, parsed.data)) as Record<string, unknown> };
   } catch (e) {
     if (!(e instanceof commerce.AppError)) console.error('tool failed', name, e);
-    out = { ok: false, error: e instanceof commerce.AppError ? { code: e.code, message: e.message } : { code: 'INTERNAL', message: 'something went wrong on our side' } };
+    out = { ok: false, error: e instanceof commerce.AppError ? { code: e.code, message: e.message } : isDown(e) ? { code: 'UNAVAILABLE', message: 'the order system cannot be reached; try the same call again in a minute' } : { code: 'INTERNAL', message: 'something went wrong on our side' } };
   }
   await db()
     .query('insert into events (user_id,source,tool,ok,code,ms) values ($1,$2,$3,$4,$5,$6)', [userId, source, name, out.ok, out.ok ? null : out.error.code, Date.now() - started])

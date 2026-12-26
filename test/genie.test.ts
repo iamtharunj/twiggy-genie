@@ -152,6 +152,14 @@ test('when every model dies, the search results already found are still offered'
   assert.equal(r.done.model, 'rules');
 });
 
+test('a model that never answers costs seconds, not the conversation', async () => {
+  const model = new MockLanguageModelV4({ doStream: ({ abortSignal }: any) => new Promise((_, no) => abortSignal?.addEventListener('abort', () => no(new Error('aborted')))) });
+  const started = Date.now();
+  const r = await talk(await fresh(), 'please find me a masala dosa for tonight', [{ name: 'silent', model }]);
+  assert.ok(r.done.offer!.length, 'plain search took over');
+  assert.ok(Date.now() - started < 14_000, `took ${Date.now() - started} ms`);
+});
+
 test('a model cannot place an order, and a false claim is corrected', async () => {
   const u = await withBill(5000);
   const a = scripted('a', [{ text: 'Great, your order is placed!' }]);

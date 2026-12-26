@@ -11,8 +11,7 @@ export const DietMark = ({ diet }: { diet: string }) => <><Mark type={diet === '
 
 export type ProfileValues = { diet: string; city: string; budget: string; allergens: string[] };
 
-/** Diet, city, budget and allergens. Uncontrolled: read with readProfile on submit. */
-export function ProfileFields({ value }: { value: ProfileValues }) {
+export function DietFields({ value }: { value: Pick<ProfileValues, 'diet' | 'allergens'> }) {
   return (
     <>
       <fieldset>
@@ -37,6 +36,15 @@ export function ProfileFields({ value }: { value: ProfileValues }) {
           ))}
         </div>
       </fieldset>
+    </>
+  );
+}
+
+/** Diet, city, budget and allergens. Uncontrolled: read with readProfile on submit. */
+export function ProfileFields({ value }: { value: ProfileValues }) {
+  return (
+    <>
+      <DietFields value={value} />
       <div className="row">
         <label className="field">City
           <select name="city" defaultValue={value.city}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select>

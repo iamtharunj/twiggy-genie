@@ -192,6 +192,23 @@ meter.over::-moz-meter-bar { background: var(--bad); }
 .past ul { margin-top: 12px; }
 .cartbar, .side .close, .scrim { display: none; }
 
+.friends { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+.friends .hint, .friends input { flex: 1 1 100%; min-width: 0; }
+
+.group { max-width: 980px; min-height: 100dvh; margin: 0 auto; padding: 24px 20px 72px; display: grid; gap: 18px; align-content: start; }
+.group h1 { color: var(--on-leaf); font-size: clamp(1.9rem, 4.6vw, 3.2rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.02; max-width: 20ch; text-wrap: balance; }
+.group .lede { margin-top: 10px; }
+.group .stage { height: 170px; }
+@media (min-width: 861px) {
+  .group { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 24px; }
+  .group > * { grid-column: 1 / -1; }
+  .group > header { grid-column: 1; align-self: center; }
+  .group > header + .stage { grid-column: 2; height: 260px; }
+}
+.group form { gap: 16px; }
+.group .card ul { list-style: none; padding: 0; display: grid; gap: 6px; }
+.group .card .btn:not(.wide) { justify-self: start; }
+
 .drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(480px, 100%); max-width: 100%; border: 0; padding: 0 22px 32px; background: var(--surface); color: var(--ink); overscroll-behavior: contain; }
 .drawer[open] { display: flex; flex-direction: column; gap: 24px; animation: slide .3s var(--ease); }
 .drawer > * { flex: none; }

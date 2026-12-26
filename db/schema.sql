@@ -29,6 +29,11 @@ create table if not exists cart_items (
   user_id uuid not null references users on delete cascade, dish_id text not null references dishes,
   qty int not null check (qty between 1 and 50), primary key (user_id, dish_id)
 );
+alter table cart_items add column if not exists added_by text[] not null default '{}';
+-- a shared link: friends add to the host's cart for a few hours, see nothing else of the host, and cannot order
+create table if not exists groups (
+  code text primary key, host_id uuid not null unique references users on delete cascade, expires_at timestamptz not null
+);
 -- a preview is the confirmation id: bound to one user and one cart version, consumed once
 create table if not exists previews (
   id text primary key, user_id uuid not null references users on delete cascade, cart_version int not null,

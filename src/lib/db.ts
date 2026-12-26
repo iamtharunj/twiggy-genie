@@ -10,12 +10,18 @@ export function db(): pg.Pool {
     connectionString: process.env.DATABASE_URL.replace('sslmode=require', 'sslmode=verify-full'),
     max: 5, idleTimeoutMillis: 10_000,
     // A database that is asleep or unreachable must fail the request, not hang it.
-    connectionTimeoutMillis: 10_000, query_timeout: 15_000,
+    connectionTimeoutMillis: 6_000, query_timeout: 15_000,
   });
   // Neon closes idle connections. Without a listener, that event would crash the whole process.
   pool.on('error', (e) => console.error('idle database connection dropped', e.message));
   return pool;
 }
+
+/** The database could not be reached, as opposed to a mistake in our code. Safe to try again: nothing was committed or the client can check. */
+export const isDown = (e: unknown) => {
+  const { code = '', message = '' } = (e ?? {}) as { code?: string; message?: string };
+  return /^(?:ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|08|53|57P)/.test(code) || /timeout exceeded when trying to connect|Connection terminated|Query read timeout/i.test(message);
+};
 
 export type Q = pg.Pool | pg.PoolClient;
 

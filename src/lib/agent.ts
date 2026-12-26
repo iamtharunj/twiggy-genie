@@ -246,6 +246,10 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
     for (const m of available) {
       if (Date.now() > giveUpAt) break;
       let reply = '';
+      // Eight silent seconds and the next model takes over. Our own timer, because the SDK's starts only once
+      // the provider has begun to answer, and a stuck connection never gets that far.
+      const silence = new AbortController();
+      let timer = setTimeout(() => silence.abort(), 8_000);
       try {
         const stream = streamText({
           model: m.model, system: systemPrompt(u, cart, last.shown, past, sky), messages: [...messages, ...done], tools: toolsFor(m.nullable),
@@ -253,9 +257,11 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
           prepareStep: ({ stepNumber }) => (stepNumber >= 5 ? { toolChoice: 'none' as const } : undefined),
           stopWhen: stepCountIs(8), temperature: 0.2, onError: () => {},
           maxRetries: 0, // the next provider is the retry
-          timeout: { totalMs: 20_000, firstChunkMs: 8_000, chunkMs: 8_000 },
+          abortSignal: silence.signal, timeout: { totalMs: 20_000 },
         });
         for await (const part of stream.fullStream) {
+          clearTimeout(timer);
+          timer = setTimeout(() => silence.abort(), 8_000);
           if (part.type === 'text-delta') { reply += part.text; send({ type: 'text', delta: part.text }); }
           else if (part.type === 'error') throw part.error;
           else if (part.type === 'abort') throw new Error('timed out');
@@ -273,6 +279,8 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
       } catch (e) {
         reportFailure(m.name, e);
         if (reply) send({ type: 'reset' });
+      } finally {
+        clearTimeout(timer);
       }
     }
     // Every model failed. Finish from what the tools already did, so no work is lost or repeated.
@@ -316,8 +324,9 @@ function toShown(tool: string, r: any): Shown[] {
 function forModel(tool: string, r: any): unknown {
   if (tool === 'search_restaurants') return { note: r.note, restaurants_found: r.total_restaurants, dishes: toShown(tool, { restaurants: r.restaurants.slice(0, 6).map((x: any) => ({ ...x, dishes: x.dishes.slice(0, 3) })) }) };
   if (tool === 'get_menu') return { restaurant: r.restaurant, dishes_this_user_can_order: toShown(tool, r) };
+  // Friends in a group order type their own names, so those never reach the model either.
   const { deliver_to: _, ...rest } = r;
-  return rest;
+  return rest.items ? { ...rest, items: rest.items.map(({ added_by: _by, ...i }: any) => i) } : rest;
 }
 
 /** What a page reload needs to redraw the steps and the bill; menus and long lists are dropped. */

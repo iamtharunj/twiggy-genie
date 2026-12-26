@@ -1,8 +1,8 @@
 // The Commerce API. A thin router: catalogue, cart and order actions go through the same tools as MCP.
 import { z } from 'zod';
 import { db } from '../../../src/lib/db.ts';
-import { AppError, CITIES, getUser, listOrders, msToNextStatus, trackOrder, viewCart } from '../../../src/lib/commerce.ts';
-import { checkPassword, createUser, hashPassword, hit, issueToken, rateLimit, sha256, updateProfile, userForToken } from '../../../src/lib/auth.ts';
+import { AppError, CITIES, closeGroup, getUser, groupAdd, groupOf, groupView, openGroup, listOrders, msToNextStatus, trackOrder, viewCart } from '../../../src/lib/commerce.ts';
+import { checkPassword, cleanAllergens, cleanDiet, createUser, hashPassword, hit, issueToken, rateLimit, sha256, updateProfile, userForToken } from '../../../src/lib/auth.ts';
 import { callTool, hasNul } from '../../../src/lib/tools.ts';
 import { chat, type AgentEvent } from '../../../src/lib/agent.ts';
 import { models } from '../../../src/lib/models.ts';
@@ -87,6 +87,17 @@ async function route(req: Request, path: string): Promise<Response> {
     return json({ ok: true }, 200, session('', req, 0));
   }
 
+  // A group order. The unguessable code in the link is the permission, and it only allows adding dishes.
+  let code: string | undefined;
+  if ((code = /^group\/([\w-]{16})$/.exec(path)?.[1])) {
+    await rateLimit(`group:${clientIp(req)}`, 60);
+    if (m === 'GET') return json(await groupView(code, { diet: cleanDiet(url.searchParams.get('diet')), allergens: cleanAllergens(url.searchParams.getAll('allergens')) }));
+    if (m === 'POST') {
+      const b = await body(req, z.object({ dish_id: z.string().max(20), name: z.string().trim().regex(/^[\p{L}\p{M} .'-]{1,20}$/u, 'use up to 20 letters'), diet: z.string().max(20), allergens: z.array(z.string().max(30)).max(20).default([]) }));
+      return json(await groupAdd(code, b.dish_id, { name: b.name, diet: cleanDiet(b.diet), allergens: cleanAllergens(b.allergens) }));
+    }
+  }
+
   // Everything below needs a user: a bearer token or the browser session.
   const userId = bearer(req) ? await userForToken(bearer(req), 'api') : await sessionUser(req);
   if (!userId) return fail('UNAUTHORIZED', 'sign in, or send a bearer token');
@@ -112,7 +123,12 @@ async function route(req: Request, path: string): Promise<Response> {
     return run('search_restaurants', q);
   }
   if ((id = /^restaurants\/([\w-]+)\/menu$/.exec(path)) && m === 'GET') return run('get_menu', { restaurant_id: id[1] });
-  if (path === 'cart' && m === 'GET') return json(await viewCart(userId));
+  if (path === 'cart' && m === 'GET') {
+    const [cart, group] = await Promise.all([viewCart(userId), groupOf(userId)]);
+    return json({ ...cart, group });
+  }
+  if (path === 'group' && m === 'POST') return json({ code: await openGroup(userId) });
+  if (path === 'group' && m === 'DELETE') { await closeGroup(userId); return json({ ok: true }); }
   if (path === 'cart' && m === 'POST') return run('add_to_cart', await body(req, z.record(z.string(), z.unknown())));
   if (path === 'cart' && m === 'DELETE') return run('remove_from_cart', await body(req, z.record(z.string(), z.unknown())));
   if (path === 'orders/preview' && m === 'POST') return run('preview_order', {});
