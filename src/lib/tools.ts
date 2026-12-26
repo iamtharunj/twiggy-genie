@@ -4,7 +4,7 @@ import * as commerce from './commerce.ts';
 import { db } from './db.ts';
 import { toAllergens } from './policy.ts';
 
-const line = z.object({ dish_id: z.string(), name: z.string(), price: z.number(), quantity: z.number(), line_total: z.number(), allergens: z.array(z.string()).optional() });
+const line = z.object({ dish_id: z.string(), name: z.string(), price: z.number(), quantity: z.number(), line_total: z.number(), allergens: z.array(z.string()).optional(), veg_type: z.string().optional() });
 const cart = {
   restaurant: z.object({ id: z.string(), name: z.string() }).nullable(), items: z.array(line), total: z.number(), budget: z.number(),
   over_budget: z.boolean(), eta_minutes: z.number().nullable(),

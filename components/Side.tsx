@@ -1,0 +1,123 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { api, rupee, type Cart, type Line, type Order, type User } from './api';
+import { Mark } from './ui';
+
+const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+const NAMES: Record<string, string> = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Being prepared', OUT_FOR_DELIVERY: 'Out for delivery', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
+const active = (o: Order) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED';
+const day = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+type Props = { user: User; cart: Cart | null; orders: Order[]; error: string; refresh: () => Promise<void> };
+
+/** Right-hand panel on wide screens, bottom sheet on phones. */
+export function CartSheet({ user, cart, orders, error, refresh }: Props) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    close.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [open]);
+
+  async function act(path: string, method: string, body?: unknown) {
+    setBusy(true);
+    setProblem('');
+    try {
+      await api(path, method, body);
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
+    await refresh();
+    setBusy(false);
+  }
+
+  const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
+  const live = orders.filter(active);
+  const past = orders.filter((o) => !active(o));
+  const vegOnly = user.diet === 'veg' || user.diet === 'jain';
+
+  const line = (i: Line) => (
+    <li key={i.dish_id}>
+      <div>
+        <p>{vegOnly && <Mark type="veg" />} {i.name}</p>
+        <p className="hint">{rupee(i.price)}{i.allergens?.length ? ` · contains ${i.allergens.join(', ').replace(/_/g, ' ')}` : ''}</p>
+      </div>
+      <div className="qty">
+        <button disabled={busy} aria-label={`One less ${i.name}`} onClick={() => act('cart', 'DELETE', { dish_id: i.dish_id, quantity: 1 })}>−</button>
+        <span aria-label={`Quantity ${i.quantity}`}>{i.quantity}</span>
+        <button disabled={busy || i.quantity >= 50} aria-label={`One more ${i.name}`} onClick={() => act('cart', 'POST', { dish_id: i.dish_id, quantity: 1 })}>+</button>
+      </div>
+      <p className="amount">{rupee(i.line_total)}</p>
+    </li>
+  );
+
+  return (
+    <>
+      <button className="cartbar" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="side">
+        <span>{live.length ? `Order: ${NAMES[live[0].status]}` : count ? `${count} item${count > 1 ? 's' : ''} · ${rupee(cart!.total)}` : 'Your cart is empty'}</span>
+        <span>{live.length ? 'Track' : 'View cart'}</span>
+      </button>
+      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      <aside id="side" className={`side ${open ? 'open' : ''}`} aria-label="Cart and orders">
+        <button ref={close} className="btn quiet close" onClick={() => setOpen(false)}>Close</button>
+        {error && <div className="error" role="alert"><p>{error}</p><button className="btn" onClick={() => void refresh()}>Retry</button></div>}
+        {problem && <p className="error" role="alert">{problem}</p>}
+
+        {live.map((o) => {
+          const at = STEPS.indexOf(o.status);
+          return (
+            <section key={o.order_id} className="card tracker">
+              <h2>{o.restaurant}</h2>
+              <p role="status"><b>{NAMES[o.status]}</b> · {rupee(o.total)} · about {o.eta_minutes} min</p>
+              <ol>
+                {STEPS.map((s, i) => <li key={s} className={i <= at ? 'done' : ''} aria-current={i === at ? 'step' : undefined}>{NAMES[s]}</li>)}
+              </ol>
+              {at <= 1 && (
+                <button className="btn" disabled={busy} onClick={() => window.confirm(`Cancel the ${rupee(o.total)} order from ${o.restaurant}?`) && act(`orders/${o.order_id}/cancel`, 'POST')}>
+                  Cancel order
+                </button>
+              )}
+            </section>
+          );
+        })}
+
+        <section className="card">
+          <h2>Your cart</h2>
+          {!cart ? <p className="loading" role="status">Loading cart</p> : !cart.items.length ? (
+            <p className="hint">Nothing yet. Ask Genie for a dish and it shows up here.</p>
+          ) : (
+            <>
+              <p className="hint">{cart.restaurant?.name} · about {cart.eta_minutes} min</p>
+              <ul className="lines">{cart.items.map(line)}</ul>
+              <p className="total"><span>Total</span><span>{rupee(cart.total)}</span></p>
+              <meter min={0} max={cart.budget} value={Math.min(cart.total, cart.budget)} aria-label="Budget used" />
+              <p className={cart.over_budget ? 'warn' : 'hint'}>
+                {cart.over_budget ? `${rupee(cart.total - cart.budget)} over your ${rupee(cart.budget)} budget` : `${rupee(cart.budget - cart.total)} left of your ${rupee(cart.budget)} budget`}
+              </p>
+            </>
+          )}
+        </section>
+
+        {past.length > 0 && (
+          <details className="card past">
+            <summary>Past orders ({past.length})</summary>
+            <ul>
+              {past.map((o) => (
+                <li key={o.order_id}>
+                  <p>{o.restaurant} · {rupee(o.total)}</p>
+                  <p className="hint">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}</p>
+                  <p className="hint">{NAMES[o.status]} · {day(o.placed_at)}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </aside>
+    </>
+  );
+}

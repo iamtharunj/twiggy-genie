@@ -132,7 +132,7 @@ async function readCart(q: Q, u: User) {
     'select d.*, i.qty from cart_items i join dishes d on d.id=i.dish_id where i.user_id=$1 order by d.id', [u.id],
   )).rows as (Dish & { qty: number })[];
   const r = items.length ? ((await q.query('select * from restaurants where id=$1', [cart.restaurant_id])).rows[0] as Restaurant) : null;
-  const lines = items.map((d) => ({ dish_id: d.id, name: d.name, price: d.price, quantity: d.qty, line_total: d.price * d.qty, allergens: d.allergens }));
+  const lines = items.map((d) => ({ dish_id: d.id, name: d.name, price: d.price, quantity: d.qty, line_total: d.price * d.qty, allergens: d.allergens, veg_type: d.veg_type }));
   const total = lines.reduce((s, l) => s + l.line_total, 0);
   return {
     r, items, version: (cart?.version ?? 0) as number,

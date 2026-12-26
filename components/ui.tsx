@@ -1,0 +1,54 @@
+import { ALLERGENS, CITIES, DIETS } from './api';
+
+/** The square veg / non-veg mark used on Indian food labels. */
+export function Mark({ type }: { type: string }) {
+  const veg = type === 'veg';
+  const label = veg ? 'Vegetarian' : type === 'egg' ? 'Contains egg' : 'Non-vegetarian';
+  return <span className={`mark ${veg ? 'veg' : 'nonveg'}`} role="img" aria-label={label} title={label} />;
+}
+
+export type ProfileValues = { diet: string; city: string; budget: string; allergens: string[] };
+
+/** Diet, city, budget and allergens. Uncontrolled: read with readProfile on submit. */
+export function ProfileFields({ value }: { value: ProfileValues }) {
+  return (
+    <>
+      <fieldset>
+        <legend>Diet</legend>
+        <div className="choices">
+          {DIETS.map(([id, label]) => (
+            <label key={id} className="choice">
+              <input type="radio" name="diet" value={id} defaultChecked={value.diet === id} />
+              <Mark type={id === 'nonveg' ? 'nonveg' : id === 'eggetarian' ? 'egg' : 'veg'} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Allergies <span className="hint">tap all that apply</span></legend>
+        <div className="choices">
+          {ALLERGENS.map(([id, label]) => (
+            <label key={id} className="choice">
+              <input type="checkbox" name="allergens" value={id} defaultChecked={value.allergens.includes(id)} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="row">
+        <label className="field">City
+          <select name="city" defaultValue={value.city}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select>
+        </label>
+        <label className="field">Budget per order (₹)
+          <input name="budget" type="number" inputMode="numeric" min={1} max={100000} required defaultValue={value.budget} />
+        </label>
+      </div>
+    </>
+  );
+}
+
+export const readProfile = (f: FormData) => ({
+  diet: String(f.get('diet')), city: String(f.get('city')), budget: Number(f.get('budget')),
+  allergens: f.getAll('allergens').map(String),
+});
