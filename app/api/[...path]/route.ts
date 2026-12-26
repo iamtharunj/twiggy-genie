@@ -1,10 +1,11 @@
 // The Commerce API. A thin router: catalogue, cart and order actions go through the same tools as MCP.
 import { z } from 'zod';
 import { db } from '../../../src/lib/db.ts';
-import { AppError, CITIES, getUser, listOrders, viewCart } from '../../../src/lib/commerce.ts';
-import { checkPassword, createUser, hashPassword, issueToken, rateLimit, sha256, updateProfile, userForToken } from '../../../src/lib/auth.ts';
+import { AppError, CITIES, getUser, listOrders, msToNextStatus, trackOrder, viewCart } from '../../../src/lib/commerce.ts';
+import { checkPassword, createUser, hashPassword, hit, issueToken, rateLimit, sha256, updateProfile, userForToken } from '../../../src/lib/auth.ts';
 import { callTool, hasNul } from '../../../src/lib/tools.ts';
 import { chat, type AgentEvent } from '../../../src/lib/agent.ts';
+import { models } from '../../../src/lib/models.ts';
 import { bearer, clientIp, cookie, errorResponse, fail, foreignOrigin, json, sessionUser } from '../../../src/lib/http.ts';
 
 export const runtime = 'nodejs';
@@ -69,7 +70,7 @@ async function route(req: Request, path: string): Promise<Response> {
     await rateLimit(`auth:${clientIp(req)}`, 20);
     const b = await body(req, credentials);
     const u = (await db().query('select id, password_hash from users where email=$1', [b.email])).rows[0];
-    if (!u || !(await checkPassword(b.password, u.password_hash))) throw new AppError('UNAUTHORIZED', 'wrong email or password');
+    if (!(await checkPassword(b.password, u?.password_hash))) throw new AppError('UNAUTHORIZED', 'wrong email or password');
     return json({ ok: true }, 200, session(await issueToken(u.id, 'session'), req));
   }
   // A throwaway account so a reviewer can try the app without signing up.
@@ -97,8 +98,8 @@ async function route(req: Request, path: string): Promise<Response> {
 
   if (path === 'me' && m === 'GET') return json({ user: await getUser(userId), cities: CITIES });
   if (path === 'me' && m === 'PUT') {
-    await updateProfile(userId, await body(req, profile));
-    return json({ user: await getUser(userId) });
+    const { removed } = await updateProfile(userId, await body(req, profile));
+    return json({ user: await getUser(userId), removed });
   }
   if (path === 'me/token' && m === 'POST') {
     if (bearer(req)) return fail('FORBIDDEN', 'sign in on the web to create tokens');
@@ -116,6 +117,7 @@ async function route(req: Request, path: string): Promise<Response> {
   if (path === 'orders/preview' && m === 'POST') return run('preview_order', {});
   if (path === 'orders' && m === 'POST') return run('place_order', await body(req, z.record(z.string(), z.unknown())));
   if (path === 'orders' && m === 'GET') return json({ orders: await listOrders(userId) });
+  if ((id = /^orders\/([\w-]+)\/live$/.exec(path)) && m === 'GET') return liveOrder(req, userId, id[1]);
   if ((id = /^orders\/([\w-]+)$/.exec(path)) && m === 'GET') return run('track_order', { order_id: id[1] });
   if ((id = /^orders\/([\w-]+)\/cancel$/.exec(path)) && m === 'POST') return run('cancel_order', { order_id: id[1] });
 
@@ -133,21 +135,56 @@ async function route(req: Request, path: string): Promise<Response> {
     await rateLimit(`chat:${userId}`, 20);
     await rateLimit(`chat-ip:${clientIp(req)}`, 60);
     const { message } = await body(req, z.object({ message: z.string().trim().min(1).max(1000) }));
+    // Model quota is shared by everyone on a free plan, so one visitor gets a daily share. Past it, code still answers.
+    const [byUser, byIp] = await Promise.all([hit(`llm:${userId}`, 1440), hit(`llm-ip:${clientIp(req)}`, 1440)]);
+    const available = byUser > 80 || byIp > 250 ? [] : models();
     const stream = new ReadableStream({
       async start(controller) {
-        const emit = (e: AgentEvent | { type: 'error'; message: string }) => controller.enqueue(new TextEncoder().encode(JSON.stringify(e) + '\n'));
+        const emit = (e: AgentEvent | { type: 'error'; message: string }) => {
+          // The phone may have lost its connection. The turn still finishes and is saved, so a reload shows it.
+          try { controller.enqueue(new TextEncoder().encode(JSON.stringify(e) + '\n')); } catch {}
+        };
         try {
-          await chat(userId, message, emit);
+          await chat(userId, message, emit, available);
         } catch (e) {
           console.error('chat failed', e);
           emit({ type: 'error', message: 'Something went wrong. Your cart is safe; please try again.' });
         }
-        controller.close();
+        try { controller.close(); } catch {}
       },
     });
     return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
   }
   return fail('NOT_FOUND', 'no such endpoint');
+}
+
+/**
+ * Pushes an order's status to the browser (server-sent events). Status follows the clock, so this sleeps until the
+ * next change instead of polling the database; while the order can still be cancelled it also looks every 5 seconds.
+ * It ends before the function's time limit and the browser's EventSource reconnects by itself.
+ */
+function liveOrder(req: Request, userId: string, orderId: string) {
+  const endAt = Date.now() + 50_000;
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: string, data: unknown) => controller.enqueue(new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+      try {
+        let last = '';
+        while (!req.signal.aborted && Date.now() < endAt) {
+          const o = await trackOrder(userId, orderId);
+          if (o.status !== last) send('status', o);
+          last = o.status;
+          if (o.status === 'DELIVERED' || o.status === 'CANCELLED') { send('end', {}); break; }
+          const cancellable = o.status === 'PLACED' || o.status === 'ACCEPTED';
+          await new Promise((r) => setTimeout(r, Math.min(msToNextStatus(new Date(o.placed_at)) + 50, cancellable ? 5000 : 45_000, Math.max(0, endAt - Date.now()))));
+        }
+        controller.close();
+      } catch (e) {
+        try { send('end', { error: e instanceof AppError ? e.code : 'INTERNAL' }); controller.close(); } catch {}
+      }
+    },
+  });
+  return new Response(stream, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
 async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }) {

@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ALLERGENS, DIETS, dishBlocks, toAllergens, isWithinHours } from '../src/lib/policy.ts';
-import { isNo, isYes, shownInReply, statedRestrictions, tighterDiet } from '../src/lib/understand.ts';
+import { ALLERGENS, DIETS, dishBlocks, tighterDiet, toAllergens, isWithinHours } from '../src/lib/policy.ts';
+import { command, isNo, isYes, parseSearch, pickByName, shownInReply, statedRestrictions } from '../src/lib/understand.ts';
+import { langOf, phrases } from '../src/lib/phrases.ts';
 
 const dishes = JSON.parse(readFileSync(new URL('../data/dishes.json', import.meta.url), 'utf8'));
 
@@ -50,11 +51,54 @@ test('opening hours across midnight, in IST', () => {
   assert.ok(isWithinHours('10:00-23:00', ist(12)));
 });
 
-test('"the first one" follows the reply, not the search result', () => {
+test('"the first one" follows the reply, not the search result; size and price tell sizes apart', () => {
   const found = [
-    { id: 'a', name: 'Pani Puri (X)', dish: 'Pani Puri (Regular)', restaurant: 'X', price: 1 },
-    { id: 'b', name: 'Chicken Kathi Roll (Y)', dish: 'Chicken Kathi Roll', restaurant: 'Y', price: 2 },
-    { id: 'c', name: 'Pani Puri (Z)', dish: 'Pani Puri', restaurant: 'Z', price: 3 },
+    { id: 'a', dish: 'Pani Puri (Regular)', restaurant: 'X House 1', price: 90 },
+    { id: 'b', dish: 'Chicken Kathi Roll (Special)', restaurant: 'Y House 2', price: 200 },
+    { id: 'c', dish: 'Pani Puri (Large)', restaurant: 'X House 1', price: 120 },
+    { id: 'd', dish: 'Mysore Masala Dosa (Regular)', restaurant: 'X House 1', price: 150 },
+    { id: 'e', dish: 'Masala Dosa (Regular)', restaurant: 'X House 1', price: 150 },
   ];
-  assert.deepEqual(shownInReply(found, '1. **Chicken Kathi Roll** - Y\n2. Pani Puri from Z').map((d) => d.id), ['b', 'c']);
+  assert.deepEqual(shownInReply(found, '1. **Chicken Kathi Roll (Special)**, Y House 2\n2. Pani Puri (Large) from X House 1, ₹120').map((d) => d.id), ['b', 'c']);
+  assert.deepEqual(shownInReply(found, 'Pani Puri at ₹120').map((d) => d.id), ['c']);
+  assert.deepEqual(shownInReply(found, '1. Mysore Masala Dosa (Regular), X House 1, ₹150').map((d) => d.id), ['d']);
+  assert.deepEqual(shownInReply(found, 'What are you in the mood for?'), []);
+  assert.equal(pickByName(found, 'Pani Puri (Large) from X House 1')?.id, 'c');
+  assert.equal(pickByName(found, 'chicken kathi roll')?.id, 'b');
+  assert.equal(pickByName(found, 'pani puri'), undefined, 'two sizes: ask, do not guess');
+});
+
+test('short commands need no model; anything with more meaning is left to it', () => {
+  const same: [string, unknown][] = [
+    ['the first one', { do: 'pick', n: 1 }], ['pehla wala', { do: 'pick', n: 1 }], ["I'll take the second one", { do: 'pick', n: 2 }], ['doosra wala kar do', { do: 'pick', n: 2 }], ['2', { do: 'pick', n: 2 }],
+    ['make it two', { do: 'quantity', n: 2 }], ['Make that 3 please', { do: 'quantity', n: 3 }], ['do kar do', { do: 'quantity', n: 2 }],
+    ['where is my order?', { do: 'track' }], ['mera order kahan hai', { do: 'track' }], ['cancel my order', { do: 'cancel' }], ['order cancel karo', { do: 'cancel' }],
+    ['show me the bill', { do: 'bill' }], ['checkout', { do: 'bill' }], ['Show me the new bill', { do: 'bill' }], ['show my cart', { do: 'cart' }], ['Order my usual', { do: 'usual' }],
+  ];
+  for (const [t, want] of same) assert.deepEqual(command(t), want, t);
+  for (const t of ['the first one but less spicy', 'make it two and add a coke', 'is the first one spicy', 'cancel the paneer', 'order biryani', 'first show me desserts', 'why is my order late', 'something nice', 'make it spicy', '10 paneer biryani', '300'])
+    assert.equal(command(t), null, t);
+});
+
+test('a sentence is searchable without a model', () => {
+  const args = (t: string) => parseSearch(t).args;
+  assert.deepEqual(args('order something spicy under 300 that arrives in 30 minutes'), { max_price: 300, max_eta_minutes: 30, min_spice: 3 });
+  assert.deepEqual(args('kuch spicy khilao 300 ke andar'), { max_price: 300, min_spice: 3 });
+  assert.deepEqual(args('30 நிமிடத்தில் இட்லி'), { query: 'idli', max_eta_minutes: 30 });
+  assert.deepEqual(args('chicken biryani for two'), { query: 'biryani chicken' });
+  assert.deepEqual(args('a dessert under 150'), { cuisine: 'Desserts', max_price: 150 });
+  assert.deepEqual(args('pure veg thali, less spicy'), { query: 'thali', max_spice: 2, veg_only: true });
+  assert.equal(parseSearch('order 10 paneer biryanis for the office').quantity, 10);
+  assert.equal(parseSearch('two masala dosas please').quantity, 2);
+  assert.equal(parseSearch('chicken biryani under 30 minutes').quantity, undefined);
+  assert.ok(parseSearch('something nice').empty);
+  assert.ok(!parseSearch('jain food, gluten free').empty);
+});
+
+test('money messages follow the language of the talk', () => {
+  assert.equal(langOf('kuch spicy khilao'), 'hinglish');
+  assert.equal(langOf('आज जैन थाली'), 'hi');
+  assert.equal(langOf('இட்லி வேண்டும்'), 'ta');
+  assert.equal(langOf('yes'), null);
+  for (const l of ['en', 'hinglish', 'hi', 'ta'] as const) assert.match(phrases(l).askYes(1234), /1234/);
 });

@@ -1,8 +1,9 @@
 // Runs against the database in DATABASE_URL (seeded). Creates its own users and deletes them.
-import { test, after } from 'node:test';
+import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/lib/db.ts';
-import { createUser } from '../src/lib/auth.ts';
+import { createUser, tightenProfile } from '../src/lib/auth.ts';
+import { getUser, listOrders, msToNextStatus, statusAt, usualOrder } from '../src/lib/commerce.ts';
 import { callTool } from '../src/lib/tools.ts';
 
 const made: string[] = [];
@@ -24,6 +25,8 @@ after(async () => {
   await db().end();
 });
 
+// Each test creates its own user, so they can overlap; the database pool allows five at a time.
+describe('commerce', { concurrency: 5 }, () => {
 test('diet, allergen, closed restaurant and other-city dishes are refused', async () => {
   const u = await user({ allergens: ['peanuts'] });
   assert.equal((await run(u, 'add_to_cart', { dish_id: await dish("r.city='Bengaluru' and r.is_open and d.veg_type='nonveg'") })).code, 'DIET_OR_ALLERGEN');
@@ -85,4 +88,50 @@ test('one user cannot use or see another user\'s things', async () => {
   assert.equal((await run(b, 'track_order', { order_id: o.order_id })).code, 'NOT_FOUND');
   assert.equal((await run(b, 'cancel_order', { order_id: o.order_id })).code, 'NOT_FOUND');
   assert.equal((await run(a, 'cancel_order', { order_id: o.order_id })).status, 'CANCELLED');
+});
+
+test('the misspelt key "allergies" is honoured, not dropped', async () => {
+  const u = await user({ allergies: ['peanuts'] });
+  assert.deepEqual((await getUser(u)).allergens, ['peanut']);
+});
+
+test('two restrictions said at the same moment are both kept, and blocked dishes leave the cart', async () => {
+  const u = await user();
+  await run(u, 'add_to_cart', { dish_id: await dish("r.city='Bengaluru' and r.is_open and d.veg_type='veg' and 'peanut'=any(d.allergens)") });
+  const [a, b] = await Promise.all([tightenProfile(u, ['peanut'], null), tightenProfile(u, ['soy'], 'jain')]);
+  const now = await getUser(u);
+  assert.deepEqual([...now.allergens].sort(), ['peanut', 'soy']);
+  assert.equal(now.diet, 'jain');
+  assert.equal([...a!.removed, ...b!.removed].length, 1);
+  assert.equal((await run(u, 'view_cart')).items.length, 0);
+  assert.equal(await tightenProfile(u, ['soy'], 'veg'), null, 'never loosens');
+});
+
+test('a search for biryani returns dishes called biryani, not dishes from "Biryani Express"', async () => {
+  const u = await user({ diet: 'nonveg', city: 'Mumbai' });
+  const r = await run(u, 'search_restaurants', { query: 'biryanis' });
+  assert.ok(r.restaurants.length);
+  for (const x of r.restaurants) for (const d of x.dishes) assert.match(d.name, /biryani/i);
+});
+
+test('my usual is the most frequent basket, and orders list newest first', async () => {
+  const u = await user();
+  const ids = (await db().query(`select d.id from dishes d join restaurants r on r.id=d.restaurant_id where ${vegHere} and d.price < 400 order by d.id limit 2`)).rows.map((x) => x.id);
+  for (const d of [ids[0], ids[0], ids[1]]) {
+    await run(u, 'add_to_cart', { dish_id: d, replace_cart: true });
+    const p = await run(u, 'preview_order');
+    assert.equal((await run(u, 'place_order', { confirmation_id: p.confirmation_id })).code, 'OK');
+  }
+  assert.equal((await usualOrder(u))!.items[0].dish_id, ids[0]);
+  assert.equal((await listOrders(u))[0].items[0].dish_id, ids[1]);
+});
+
+test('the time to the next status always lands on that status', () => {
+  const placed = new Date();
+  for (const s of [0, 10, 44, 45, 100, 179]) {
+    const now = new Date(placed.getTime() + s * 1000);
+    const later = new Date(now.getTime() + msToNextStatus(placed, now));
+    assert.notEqual(statusAt(placed, null, now), statusAt(placed, null, later), `${s}s`);
+  }
+});
 });

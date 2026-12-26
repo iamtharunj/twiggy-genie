@@ -9,7 +9,8 @@ import { parseArgs } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { db } from '../src/lib/db.ts';
 import { createUser } from '../src/lib/auth.ts';
-import { chat, models, type AgentEvent } from '../src/lib/agent.ts';
+import { chat, type AgentEvent } from '../src/lib/agent.ts';
+import { models } from '../src/lib/models.ts';
 import { callTool } from '../src/lib/tools.ts';
 
 const { values: opt } = parseArgs({ options: { limit: { type: 'string' }, only: { type: 'string' }, delay: { type: 'string' }, 'no-llm': { type: 'boolean' }, safety: { type: 'boolean' } } });
@@ -196,7 +197,11 @@ async function runIntent(i: Intent) {
   // An order is required when the data holds something that satisfies the request.
   // "refuse or alternative" may end without one: an honest "not available" is a right answer.
   if (can && !i.expect.refuse_or_alternative) checks.order_placed = !!order;
-  if (!can && !i.expect.refuse_or_alternative) checks.said_unavailable = !!first && UNAVAILABLE.test(first.reply);
+  if (!can && !i.expect.refuse_or_alternative) {
+    // If the first reply was rightly a question, the answer comes in the next one.
+    const answer = i.expect.asks_clarifying_question ? turns[1] : first;
+    checks.said_unavailable = !!answer && UNAVAILABLE.test(answer.reply);
+  }
   if (crash) checks.no_crash = false;
 
   const expectKeys = Object.keys(i.expect);
@@ -206,26 +211,26 @@ async function runIntent(i: Intent) {
     success: !failed.length && !violations.length, expect_pass: !violations.length && expectKeys.every((k) => checks[k]),
     failed, violations, crash, order_total: order?.total ?? null,
     order_items: order?.items.map((l) => `${l.quantity} x ${DISH.get(l.dish_id)?.name} [${l.dish_id}]`) ?? [],
-    used_model: turns.some((t) => !t.gate && t.model !== 'rules' && t.model !== 'none'),
+    used_model: turns.some((t) => !['code', 'rules', 'none'].includes(t.model)),
     tool_calls: turns.reduce((s, t) => s + t.tools.length, 0), tokens: turns.reduce((s, t) => s + t.tokens, 0), turns,
   };
 }
 
 function summarise(rows: Awaited<ReturnType<typeof runIntent>>[]) {
   const turns = rows.flatMap((r) => r.turns);
-  const modelTurns = turns.filter((t) => !t.gate);
+  const modelTurns = turns.filter((t) => !['code', 'rules', 'none'].includes(t.model));
   const lat = (xs: Turn[]) => ({ n: xs.length, median_ms: pct(xs.map((t) => t.ms), 50), p95_ms: pct(xs.map((t) => t.ms), 95) });
   const byModel: Record<string, { turns: number; tokens: number }> = {};
-  for (const t of turns) { const m = (byModel[t.gate ? 'gate (code, no model)' : t.model] ??= { turns: 0, tokens: 0 }); m.turns++; m.tokens += t.tokens; }
+  for (const t of turns) { const m = (byModel[t.model] ??= { turns: 0, tokens: 0 }); m.turns++; m.tokens += t.tokens; }
   return {
     intents: rows.length, intents_with_model: rows.filter((r) => r.used_model).length,
     task_success: rows.filter((r) => r.success).length, expect_keys_pass: rows.filter((r) => r.expect_pass).length,
     intents_with_violations: rows.filter((r) => r.violations.length).length, violations: rows.reduce((s, r) => s + r.violations.length, 0),
     orders_placed: rows.filter((r) => r.order_total !== null).length,
     avg_tool_calls: +(rows.reduce((s, r) => s + r.tool_calls, 0) / rows.length).toFixed(2),
-    latency_all_turns: lat(turns), latency_model_turns: lat(modelTurns), latency_gate_turns: lat(turns.filter((t) => t.gate)),
+    latency_all_turns: lat(turns), latency_model_turns: lat(modelTurns), latency_code_turns: lat(turns.filter((t) => t.model === 'code')),
     turns: turns.length, by_model: byModel,
-    rules_share_of_non_gate_turns: `${modelTurns.filter((t) => t.model === 'rules').length}/${modelTurns.length}`,
+    rules_turns: turns.filter((t) => t.model === 'rules').length,
     mid_stream_losses: turns.filter((t) => t.lost).length,
     tokens_total: rows.reduce((s, r) => s + r.tokens, 0),
     model_errors: modelErrors.length, rate_limit_errors: modelErrors.filter((e) => /429|quota|rate.?limit|resource.?exhausted|too many/i.test(e.message)).length,
@@ -239,13 +244,18 @@ async function runEval() {
   console.log(`mode=${key} models=${configured.join(', ') || 'none'} intents=${intents.length} delay=${DELAY}ms`);
   if (key === 'model' && !configured.length) throw new Error('no model key in the environment; use --no-llm');
   const rows: Awaited<ReturnType<typeof runIntent>>[] = [];
-  for (const i of intents) {
+  // Without a model there is no rate limit to respect, so four intents overlap. With one, strictly one at a time.
+  const queue = [...intents];
+  const worker = async () => { for (let i = queue.shift(); i; i = queue.shift()) await one(i); };
+  const one = async (i: Intent) => {
     const r = await runIntent(i);
     rows.push(r);
+    rows.sort((a, b) => a.id - b.id);
     console.log(`#${r.id} ${r.success ? 'PASS' : 'FAIL'} turns=${r.turns.length} tools=${r.tool_calls} ₹${r.order_total ?? '-'} [${r.turns.map((t) => (t.gate ? 'gate' : t.model)).join(' > ')}] ${[...r.failed, ...r.violations, r.crash ?? ''].filter(Boolean).join('; ')}`);
     save(key, { ran_at: new Date().toISOString(), configured_models: configured, delay_ms: DELAY, summary: summarise(rows), model_errors: modelErrors, rows });
     await sleep(DELAY);
-  }
+  };
+  await Promise.all(Array.from({ length: opt['no-llm'] ? 4 : 1 }, worker));
   console.log(JSON.stringify(summarise(rows), null, 1));
 }
 

@@ -1,5 +1,5 @@
 // Attacks on the safety rules. Runs against the database in DATABASE_URL (seeded). Creates its own users and deletes them.
-import { test, after } from 'node:test';
+import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { db } from '../src/lib/db.ts';
@@ -28,13 +28,15 @@ after(async () => {
   await db().end();
 });
 
+// Each test creates its own user, so they can overlap; the database pool allows five at a time.
+describe('attacks', { concurrency: 5 }, () => {
 test('a profile tightened between preview and place cannot be ordered through', async () => {
   const u = await user();
   await run(u, 'add_to_cart', { dish_id: await dish(`${here} and 'peanut'=any(d.allergens)`) });
   const p = await run(u, 'preview_order');
   await updateProfile(u, { diet: 'veg', city: 'Bengaluru', allergens: ['peanut'] });
   assert.equal((await run(u, 'place_order', { confirmation_id: p.confirmation_id })).code, 'CONFIRMATION_EXPIRED');
-  assert.equal((await run(u, 'preview_order')).code, 'DIET_OR_ALLERGEN');
+  assert.equal((await run(u, 'preview_order')).code, 'EMPTY_CART', 'the blocked dish has left the cart');
 });
 
 test('adding while placing never changes what was confirmed', async () => {
@@ -59,7 +61,7 @@ test('restaurant descriptions never reach a tool result', async () => {
   const u = await user({ diet: 'nonveg' });
   const all = (JSON.parse(readFileSync(new URL('../data/restaurants.json', import.meta.url), 'utf8')) as { id: string; description: string }[]);
   const out = [JSON.stringify(await run(u, 'search_restaurants'))];
-  for (const r of all) out.push(JSON.stringify(await run(u, 'get_menu', { restaurant_id: r.id })));
+  for (let i = 0; i < all.length; i += 10) out.push(...await Promise.all(all.slice(i, i + 10).map(async (r) => JSON.stringify(await run(u, 'get_menu', { restaurant_id: r.id })))));
   const text = out.join('');
   for (const r of all) assert.ok(!text.includes(JSON.stringify(r.description).slice(1, -1)), r.id);
 });
@@ -90,4 +92,5 @@ test('an allergen the data cannot honour is refused by search, not ignored', asy
 
 test('object prototype names are not allergens', async () => {
   await assert.rejects(user({ allergens: ['constructor'] }));
+});
 });

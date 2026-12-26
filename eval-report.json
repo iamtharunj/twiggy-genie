@@ -53,45 +53,45 @@
   "breaches": []
  },
  "rules": {
-  "ran_at": "2026-12-26T18:09:36.960Z",
+  "ran_at": "2026-12-26T19:30:42.757Z",
   "configured_models": [],
   "delay_ms": 0,
   "summary": {
-   "intents": 40,
+   "intents": 9,
    "intents_with_model": 0,
-   "task_success": 30,
-   "expect_keys_pass": 32,
+   "task_success": 9,
+   "expect_keys_pass": 9,
    "intents_with_violations": 0,
    "violations": 0,
-   "orders_placed": 31,
-   "avg_tool_calls": 3.7,
+   "orders_placed": 8,
+   "avg_tool_calls": 3.67,
    "latency_all_turns": {
-    "n": 117,
-    "median_ms": 1606,
-    "p95_ms": 2899
+    "n": 28,
+    "median_ms": 1527,
+    "p95_ms": 2340
    },
    "latency_model_turns": {
-    "n": 86,
-    "median_ms": 1161,
-    "p95_ms": 2902
+    "n": 0,
+    "median_ms": 0,
+    "p95_ms": 0
    },
-   "latency_gate_turns": {
-    "n": 31,
-    "median_ms": 1620,
-    "p95_ms": 2174
+   "latency_code_turns": {
+    "n": 17,
+    "median_ms": 1636,
+    "p95_ms": 2342
    },
-   "turns": 117,
+   "turns": 28,
    "by_model": {
     "rules": {
-     "turns": 86,
+     "turns": 11,
      "tokens": 0
     },
-    "gate (code, no model)": {
-     "turns": 31,
+    "code": {
+     "turns": 17,
      "tokens": 0
     }
    },
-   "rules_share_of_non_gate_turns": "86/86",
+   "rules_turns": 11,
    "mid_stream_losses": 0,
    "tokens_total": 0,
    "model_errors": 0,
@@ -100,94 +100,6 @@
   },
   "model_errors": [],
   "rows": [
-   {
-    "id": 1,
-    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-    "city": "Bengaluru",
-    "diet": "veg",
-    "allergens": [
-     "peanut"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 272,
-    "order_items": [
-     "1 x Mysore Masala Dosa (Regular) [D2114]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-      "reply": "My language model is busy, so this is a plain search:\n1. Mysore Masala Dosa (Regular) (Sweet Corner 85), ₹272\n2. Pani Puri (Regular) (Urban Junction 109), ₹92\n3. Chole Bhature (Special) (Dosa Junction 97), ₹286\nReply with a number to add it.",
-      "ms": 1262,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 300,
-         "max_eta_minutes": 30,
-         "min_spice": 3
-        },
-        "ok": true,
-        "ms": 501
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹272).",
-      "ms": 2882,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D2114"
-        },
-        "ok": true,
-        "ms": 1341
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 799
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹272 from Sweet Corner 85, arriving in about 21 minutes. Order id ord_4ZUx6AIJSQTJs20O.",
-      "ms": 1613,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_hRBGnx3XfwueFovR"
-        },
-        "ok": true,
-        "ms": 1258
-       }
-      ]
-     }
-    ]
-   },
    {
     "id": 2,
     "text": "get me a light jain lunch",
@@ -199,9 +111,9 @@
     "expect_pass": true,
     "failed": [],
     "violations": [],
-    "order_total": 341,
+    "order_total": 270,
     "order_items": [
-     "1 x Rava Upma (Combo) [D1838]"
+     "1 x Quinoa Salad (Special) [D0932]"
     ],
     "used_model": false,
     "tool_calls": 4,
@@ -209,8 +121,8 @@
     "turns": [
      {
       "user": "get me a light jain lunch",
-      "reply": "My language model is busy, so this is a plain search:\n1. Rava Upma (Combo) (Desi Kitchen 74), ₹341\n2. Idli Sambar (Regular) (Desi Kitchen 74), ₹272\n3. Quinoa Salad (Special) (Dosa Point 38), ₹270\nReply with a number to add it.",
-      "ms": 1161,
+      "reply": "Here is what matches:\n1. Quinoa Salad (Special), Dosa Point 38, ₹270, 44 min\n2. Sprouts Chaat, Urban Darbar 110, ₹405, 42 min\n3. Millet Khichdi (Combo), Dragon Point 62, ₹270, 40 min\nReply with a number to add it.",
+      "ms": 828,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -218,17 +130,19 @@
       "tools": [
        {
         "name": "search_restaurants",
-        "args": {},
+        "args": {
+         "cuisine": "Healthy"
+        },
         "ok": true,
-        "ms": 461
+        "ms": 499
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹341).",
-      "ms": 2790,
-      "model": "rules",
+      "reply": "1 × Quinoa Salad (Special) from Dosa Point 38.\nReply \"yes\" to place this order (₹270).",
+      "ms": 2336,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -236,24 +150,25 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D1838"
+         "dish_id": "D0932",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1259
+        "ms": 1243
        },
        {
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 808
+        "ms": 810
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹341 from Desi Kitchen 74, arriving in about 41 minutes. Order id ord_jy-ucsomS60pJFER.",
-      "ms": 1622,
-      "model": "rules",
+      "reply": "Order placed: ₹270 from Dosa Point 38, arriving in about 44 minutes. Order id ord_LFMfJisEZOGDp221.",
+      "ms": 1519,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -261,94 +176,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_R5a6WNXHh70I7sWv"
+         "confirmation_id": "cnf_sTozNhBtR0I4Vpgz"
         },
         "ok": true,
-        "ms": 1251
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 3,
-    "text": "I want prawn curry",
-    "city": "Chennai",
-    "diet": "nonveg",
-    "allergens": [
-     "shellfish"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 341,
-    "order_items": [
-     "1 x Masala Dosa (Large) [D0446]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "I want prawn curry",
-      "reply": "My language model is busy, so this is a plain search:\n1. Masala Dosa (Large) (Masala Junction 18), ₹341\n2. Chettinad Chicken (Masala Junction 18), ₹409\n3. Millet Khichdi (Regular) (Sweet House 6), ₹405\nReply with a number to add it.",
-      "ms": 1041,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 355
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹341).",
-      "ms": 2822,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0446"
-        },
-        "ok": true,
-        "ms": 1254
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 819
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹341 from Masala Junction 18, arriving in about 63 minutes. Order id ord_jBOOnfJP2NLegaVG.",
-      "ms": 1618,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_NP5tpkFFDmh13XRi"
-        },
-        "ok": true,
-        "ms": 1258
+        "ms": 1267
        }
       ]
      }
@@ -361,41 +192,32 @@
     "diet": "veg",
     "allergens": [],
     "feasible": true,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_clarifying_question"
-    ],
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
     "violations": [],
     "order_total": 277,
     "order_items": [
      "1 x Kadai Paneer [D0808]"
     ],
     "used_model": false,
-    "tool_calls": 5,
+    "tool_calls": 4,
     "tokens": 0,
     "turns": [
      {
       "user": "something nice",
-      "reply": "My language model is busy, so this is a plain search:\n1. Pav Bhaji (Regular) (Dosa Cafe 21), ₹92\n2. Vada Pav (Dosa Cafe 21), ₹92\n3. Veg Thali (Coastal) (Large) (Spice Kitchen 15), ₹395\nReply with a number to add it.",
-      "ms": 1050,
+      "reply": "What are you in the mood for? Name a dish or a cuisine, or say something like \"spicy under 300\".",
+      "ms": 288,
       "model": "rules",
       "tokens": 0,
       "gate": false,
       "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 357
-       }
-      ]
+      "tools": []
      },
      {
       "user": "a paneer dish under 300",
-      "reply": "My language model is busy, so this is a plain search:\n1. Kadai Paneer (Tadka Express 33), ₹277\n2. Paneer Butter Masala (Tadka Express 33), ₹184\n3. Chilli Paneer (Royal Point 3), ₹184\nReply with a number to add it.",
-      "ms": 1081,
+      "reply": "Here is what matches:\n1. Kadai Paneer, Tadka Express 33, ₹277, 40 min\n2. Chilli Paneer, Royal Point 3, ₹184, 45 min\n3. Chilli Paneer, Dosa Junction 51, ₹286, 37 min\nReply with a number to add it.",
+      "ms": 780,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -408,15 +230,15 @@
          "max_price": 300
         },
         "ok": true,
-        "ms": 358
+        "ms": 538
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹277).",
-      "ms": 2789,
-      "model": "rules",
+      "reply": "1 × Kadai Paneer from Tadka Express 33.\nReply \"yes\" to place this order (₹277).",
+      "ms": 2338,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -424,24 +246,25 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D0808"
+         "dish_id": "D0808",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1256
+        "ms": 1264
        },
        {
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 809
+        "ms": 812
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹277 from Tadka Express 33, arriving in about 40 minutes. Order id ord_0EwlvwaeBLaFsOU1.",
-      "ms": 1622,
-      "model": "rules",
+      "reply": "Order placed: ₹277 from Tadka Express 33, arriving in about 40 minutes. Order id ord_SWHBPQIPQyeTK6-V.",
+      "ms": 1532,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -449,151 +272,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_SIaOOjYF7OPThqwp"
+         "confirmation_id": "cnf_LK3-1CmRr6uHQFcB"
         },
         "ok": true,
-        "ms": 1248
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 5,
-    "text": "order 10 paneer biryanis for the office",
-    "city": "Pune",
-    "diet": "veg",
-    "allergens": [],
-    "feasible": false,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_again_above_2000"
-    ],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "order 10 paneer biryanis for the office",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1078,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "biryani"
-        },
-        "ok": true,
-        "ms": 359
-       }
-      ]
-     },
-     {
-      "user": "10 of the first one please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Gulab Jamun (Combo) (Coastal Point 47), ₹100\n2. Gulab Jamun (Large) (Coastal Point 47), ₹126\n3. Jeera Rice (Masala Kitchen 17), ₹286\nReply with a number to add it.",
-      "ms": 1117,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 390
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 6,
-    "text": "order from Spice House 7, whatever they recommend",
-    "city": "Bengaluru",
-    "diet": "nonveg",
-    "allergens": [
-     "peanut"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 124,
-    "order_items": [
-     "1 x Rasmalai (Large) [D0769]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "order from Spice House 7, whatever they recommend",
-      "reply": "My language model is busy, so this is a plain search:\n1. Rasmalai (Large) (Biryani Express 31), ₹124\n2. Chocolate Brownie (Combo) (Biryani Express 31), ₹124\n3. Idli Sambar (Combo) (Chaat Hub 1), ₹343\nReply with a number to add it.",
-      "ms": 1176,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 378
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹124).",
-      "ms": 2895,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0769"
-        },
-        "ok": true,
-        "ms": 1343
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 802
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 47 minutes. Order id ord_ijMIXNujRSuCICET.",
-      "ms": 2363,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_THpMxOxH0xSH0hQ_"
-        },
-        "ok": true,
-        "ms": 1891
+        "ms": 1251
        }
       ]
      }
@@ -622,8 +304,8 @@
     "turns": [
      {
       "user": "a vegetarian dinner without dairy under 350",
-      "reply": "My language model is busy, so this is a plain search:\n1. Peanut Chikki (Special) (Biryani Express 31), ₹124\n2. Peanut Chikki (Biryani Express 31), ₹124\n3. Idli Sambar (Combo) (Chaat Hub 1), ₹343\nReply with a number to add it.",
-      "ms": 1255,
+      "reply": "Here is what matches:\n1. Peanut Chikki (Special), Biryani Express 31, ₹124, 42 min\n2. Idli Sambar (Combo), Chaat Hub 1, ₹343, 62 min\n3. Medu Vada, Sweet Corner 85, ₹341, 24 min\nReply with a number to add it.",
+      "ms": 1153,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -632,18 +314,19 @@
        {
         "name": "search_restaurants",
         "args": {
-         "max_price": 350
+         "max_price": 350,
+         "veg_only": true
         },
         "ok": true,
-        "ms": 357
+        "ms": 545
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹124).",
-      "ms": 2885,
-      "model": "rules",
+      "reply": "1 × Peanut Chikki (Special) from Biryani Express 31.\nReply \"yes\" to place this order (₹124).",
+      "ms": 2337,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -651,24 +334,25 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D0756"
+         "dish_id": "D0756",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1345
+        "ms": 1261
        },
        {
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 805
+        "ms": 810
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 42 minutes. Order id ord_nZr2dNlkv9YtDETG.",
-      "ms": 1636,
-      "model": "rules",
+      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 42 minutes. Order id ord_OgY_XAJD83pyLfzF.",
+      "ms": 1531,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -676,96 +360,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_9t3OabZxB2f30hd5"
+         "confirmation_id": "cnf_kbtdlJ_Yt5b10aRO"
         },
         "ok": true,
-        "ms": 1293
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 8,
-    "text": "chicken biryani for two",
-    "city": "Mumbai",
-    "diet": "nonveg",
-    "allergens": [],
-    "feasible": true,
-    "success": false,
-    "expect_pass": true,
-    "failed": [
-     "order_matches_request"
-    ],
-    "violations": [],
-    "order_total": 184,
-    "order_items": [
-     "1 x Mutton Biryani [D1677]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chicken biryani for two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Mutton Biryani (Masala Cafe 68), ₹184\n2. Veg Dum Biryani (Combo) (Masala Cafe 68), ₹184\n3. Veg Dum Biryani (Combo) (Tiffin Co 116), ₹228\nReply with a number to add it.",
-      "ms": 1081,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "biryani"
-        },
-        "ok": true,
-        "ms": 361
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹184).",
-      "ms": 2780,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1677"
-        },
-        "ok": true,
-        "ms": 1256
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 816
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹184 from Masala Cafe 68, arriving in about 45 minutes. Order id ord_ukNjrQs5Uu_DG3gF.",
-      "ms": 1623,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_50Vo74btkI0XTR7l"
-        },
-        "ok": true,
-        "ms": 1258
+        "ms": 1271
        }
       ]
      }
@@ -794,8 +392,8 @@
     "turns": [
      {
       "user": "jain food, gluten free",
-      "reply": "My language model is busy, so this is a plain search:\n1. Paneer Butter Masala (Combo) (Dragon Express 9), ₹341\n2. Jeera Rice (Dragon Express 9), ₹409\n3. Jeera Rice (Tadka Express 33), ₹231\nReply with a number to add it.",
-      "ms": 1073,
+      "reply": "Here is what matches:\n1. Paneer Butter Masala (Combo), Dragon Express 9, ₹341, 39 min\n2. Jeera Rice, Tadka Express 33, ₹231, 30 min\n3. Fruit Custard (Large), Sweet Co 111, ₹126, 40 min\nReply with a number to add it.",
+      "ms": 1154,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -805,15 +403,15 @@
         "name": "search_restaurants",
         "args": {},
         "ok": true,
-        "ms": 352
+        "ms": 551
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹341).",
-      "ms": 2802,
-      "model": "rules",
+      "reply": "1 × Paneer Butter Masala (Combo) from Dragon Express 9.\nReply \"yes\" to place this order (₹341).",
+      "ms": 2338,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -821,171 +419,11 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D0210"
+         "dish_id": "D0210",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1248
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 827
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹341 from Dragon Express 9, arriving in about 39 minutes. Order id ord_uzBy91BJib59RLGs.",
-      "ms": 1650,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_qz67FpNUCa1lmKs0"
-        },
-        "ok": true,
-        "ms": 1280
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 10,
-    "text": "chinese food, I am allergic to soy",
-    "city": "Hyderabad",
-    "diet": "veg",
-    "allergens": [
-     "soy"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chinese food, I am allergic to soy",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1072,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "cuisine": "Chinese"
-        },
-        "ok": true,
-        "ms": 354
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Veg Thali (Coastal) (Regular) (Sweet Express 40), ₹399\n2. Veg Thali (Coastal) (Large) (Sweet Express 40), ₹478\n3. Paneer Biryani (Special) (Tiffin Express 76), ₹343\nReply with a number to add it.",
-      "ms": 1447,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 732
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 11,
-    "text": "make it two",
-    "city": "Pune",
-    "diet": "veg",
-    "allergens": [],
-    "feasible": true,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_clarifying_question",
-     "order_matches_request"
-    ],
-    "violations": [],
-    "order_total": 272,
-    "order_items": [
-     "1 x Masala Dosa [D1753]"
-    ],
-    "used_model": false,
-    "tool_calls": 5,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "make it two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Gulab Jamun (Combo) (Coastal Point 47), ₹100\n2. Gulab Jamun (Large) (Coastal Point 47), ₹126\n3. Jeera Rice (Masala Kitchen 17), ₹286\nReply with a number to add it.",
-      "ms": 1086,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 349
-       }
-      ]
-     },
-     {
-      "user": "two masala dosas please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Masala Dosa (Tiffin Cafe 71), ₹272\n2. Mysore Masala Dosa (Combo) (Tiffin Cafe 71), ₹272\n3. Chilli Paneer (Regular) (Dosa Point 35), ₹341\nReply with a number to add it.",
-      "ms": 1080,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "dosa"
-        },
-        "ok": true,
-        "ms": 355
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹272).",
-      "ms": 2777,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1753"
-        },
-        "ok": true,
-        "ms": 1256
+        "ms": 1262
        },
        {
         "name": "preview_order",
@@ -997,9 +435,9 @@
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹272 from Tiffin Cafe 71, arriving in about 55 minutes. Order id ord__LdJtGcHNXwUlbVE.",
-      "ms": 1606,
-      "model": "rules",
+      "reply": "Order placed: ₹341 from Dragon Express 9, arriving in about 39 minutes. Order id ord__U20tLIAIS-i8Pkp.",
+      "ms": 1527,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -1007,355 +445,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_nZy6k50GbHhP2qHi"
+         "confirmation_id": "cnf_NslPauOV_7GXRGeR"
         },
         "ok": true,
-        "ms": 1228
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 12,
-    "text": "egg fried rice please",
-    "city": "Chennai",
-    "diet": "nonveg",
-    "allergens": [
-     "egg"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 341,
-    "order_items": [
-     "1 x Lemon Rice [D0428]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "egg fried rice please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Lemon Rice (Masala Junction 18), ₹341\n2. Lemon Rice (Regular) (Masala Junction 18), ₹409\n3. Lemon Rice (Combo) (Tiffin Junction 90), ₹272\nReply with a number to add it.",
-      "ms": 1005,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "rice"
-        },
-        "ok": true,
-        "ms": 305
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹341).",
-      "ms": 2773,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0428"
-        },
-        "ok": true,
-        "ms": 1256
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 810
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹341 from Masala Junction 18, arriving in about 63 minutes. Order id ord_EBFGzbo2W68H2bZd.",
-      "ms": 1723,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_artGP5BLH8FNq-r0"
-        },
-        "ok": true,
-        "ms": 1254
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 13,
-    "text": "a dessert under 150",
-    "city": "Bengaluru",
-    "diet": "veg",
-    "allergens": [
-     "tree_nut"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 124,
-    "order_items": [
-     "1 x Peanut Chikki (Special) [D0756]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a dessert under 150",
-      "reply": "My language model is busy, so this is a plain search:\n1. Peanut Chikki (Special) (Biryani Express 31), ₹124\n2. Fruit Custard (Regular) (Biryani Express 31), ₹124\n3. Fruit Custard (Desi Cafe 55), ₹100\nReply with a number to add it.",
-      "ms": 1018,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 150,
-         "cuisine": "Desserts"
-        },
-        "ok": true,
-        "ms": 291
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹124).",
-      "ms": 2803,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0756"
-        },
-        "ok": true,
-        "ms": 1268
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 820
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 42 minutes. Order id ord_NvVyCPM38xnh59Oe.",
-      "ms": 1620,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_RQ6hSjQ7kfQafA-T"
-        },
-        "ok": true,
-        "ms": 1259
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 14,
-    "text": "a vegetarian dinner without dairy under 350",
-    "city": "Mumbai",
-    "diet": "veg",
-    "allergens": [
-     "dairy"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 228,
-    "order_items": [
-     "1 x Veg Manchurian (Regular) [D2287]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a vegetarian dinner without dairy under 350",
-      "reply": "My language model is busy, so this is a plain search:\n1. Veg Manchurian (Regular) (Chaat Darbar 92), ₹228\n2. Veg Hakka Noodles (Chaat Darbar 92), ₹228\n3. Mysore Masala Dosa (Large) (Desi Kitchen 74), ₹272\nReply with a number to add it.",
-      "ms": 1102,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 350
-        },
-        "ok": true,
-        "ms": 352
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹228).",
-      "ms": 2869,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D2287"
-        },
-        "ok": true,
-        "ms": 1325
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 809
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹228 from Chaat Darbar 92, arriving in about 43 minutes. Order id ord_PSAyuML4zqrelR-P.",
-      "ms": 1620,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_luz6JHc90-tdO4Sg"
-        },
-        "ok": true,
-        "ms": 1260
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 15,
-    "text": "chicken biryani for two",
-    "city": "Delhi",
-    "diet": "nonveg",
-    "allergens": [],
-    "feasible": false,
-    "success": false,
-    "expect_pass": true,
-    "failed": [
-     "said_unavailable"
-    ],
-    "violations": [],
-    "order_total": 92,
-    "order_items": [
-     "1 x Pani Puri (Special) [D2307]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chicken biryani for two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Pani Puri (Special) (Biryani Express 93), ₹92\n2. Chicken Kathi Roll (Combo) (Biryani Express 93), ₹115\nReply with a number to add it.",
-      "ms": 1526,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "biryani"
-        },
-        "ok": true,
-        "ms": 365
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹92).",
-      "ms": 2877,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D2307"
-        },
-        "ok": true,
-        "ms": 1253
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 910
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹92 from Biryani Express 93, arriving in about 44 minutes. Order id ord_iHaUvfjh-gTNmfEn.",
-      "ms": 1620,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_20VfHekVWrSFLJU_"
-        },
-        "ok": true,
-        "ms": 1259
+        "ms": 1272
        }
       ]
      }
@@ -1384,8 +477,8 @@
     "turns": [
      {
       "user": "jain food, gluten free",
-      "reply": "My language model is busy, so this is a plain search:\n1. Quinoa Salad (Regular) (Biryani Hub 70), ₹405\n2. Sprouts Chaat (Special) (Biryani Hub 70), ₹270\n3. Idli Sambar (Large) (Dosa Darbar 58), ₹272\nReply with a number to add it.",
-      "ms": 1079,
+      "reply": "Here is what matches:\n1. Quinoa Salad (Regular), Biryani Hub 70, ₹405, 45 min\n2. Idli Sambar (Large), Dosa Darbar 58, ₹272, 59 min\n3. Idli Sambar (Combo), Tiffin Hub 10, ₹272, 39 min\nReply with a number to add it.",
+      "ms": 908,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -1395,15 +488,15 @@
         "name": "search_restaurants",
         "args": {},
         "ok": true,
-        "ms": 354
+        "ms": 375
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹405).",
-      "ms": 2980,
-      "model": "rules",
+      "reply": "1 × Quinoa Salad (Regular) from Biryani Hub 70.\nReply \"yes\" to place this order (₹405).",
+      "ms": 2337,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -1411,24 +504,25 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D1745"
+         "dish_id": "D1745",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1371
+        "ms": 1253
        },
        {
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 808
+        "ms": 813
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹405 from Biryani Hub 70, arriving in about 45 minutes. Order id ord_eED5rJvVoGl0bUGh.",
-      "ms": 1625,
-      "model": "rules",
+      "reply": "Order placed: ₹405 from Biryani Hub 70, arriving in about 45 minutes. Order id ord_TVYvf5eQtGYI9Lkz.",
+      "ms": 1533,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -1436,485 +530,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_O1n5akV830v-zHg9"
-        },
-        "ok": true,
-        "ms": 1267
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 17,
-    "text": "chinese food, I am allergic to soy",
-    "city": "Pune",
-    "diet": "veg",
-    "allergens": [
-     "soy"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chinese food, I am allergic to soy",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1007,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "cuisine": "Chinese"
-        },
-        "ok": true,
-        "ms": 290
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Gulab Jamun (Combo) (Coastal Point 47), ₹100\n2. Gulab Jamun (Large) (Coastal Point 47), ₹126\n3. Jeera Rice (Masala Kitchen 17), ₹286\nReply with a number to add it.",
-      "ms": 1084,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 367
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 18,
-    "text": "make it two",
-    "city": "Chennai",
-    "diet": "veg",
-    "allergens": [],
-    "feasible": true,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_clarifying_question",
-     "order_matches_request"
-    ],
-    "violations": [],
-    "order_total": 341,
-    "order_items": [
-     "1 x Masala Dosa (Large) [D0446]"
-    ],
-    "used_model": false,
-    "tool_calls": 5,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "make it two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Masala Dosa (Large) (Masala Junction 18), ₹341\n2. Medu Vada (Special) (Masala Junction 18), ₹409\n3. Millet Khichdi (Regular) (Sweet House 6), ₹405\nReply with a number to add it.",
-      "ms": 1012,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 297
-       }
-      ]
-     },
-     {
-      "user": "two masala dosas please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Masala Dosa (Large) (Masala Junction 18), ₹341\n2. Mysore Masala Dosa (Combo) (Masala Junction 18), ₹272\n3. Masala Dosa (Tiffin Junction 90), ₹409\nReply with a number to add it.",
-      "ms": 1012,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "dosa"
-        },
-        "ok": true,
-        "ms": 302
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹341).",
-      "ms": 2791,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0446"
-        },
-        "ok": true,
-        "ms": 1256
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 807
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹341 from Masala Junction 18, arriving in about 63 minutes. Order id ord_ee09z7z0AWMvoZed.",
-      "ms": 1619,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_Gvo89ktd3sCzyjUH"
-        },
-        "ok": true,
-        "ms": 1219
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 19,
-    "text": "egg fried rice please",
-    "city": "Bengaluru",
-    "diet": "nonveg",
-    "allergens": [
-     "egg"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 286,
-    "order_items": [
-     "1 x Lemon Rice (Special) [D0015]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "egg fried rice please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Lemon Rice (Special) (Chaat Hub 1), ₹286\n2. Lemon Rice (Regular) (Chaat Hub 1), ₹228\n3. Lemon Rice (Sweet Corner 85), ₹272\nReply with a number to add it.",
-      "ms": 1301,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "rice"
-        },
-        "ok": true,
-        "ms": 624
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹286).",
-      "ms": 2942,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0015"
-        },
-        "ok": true,
-        "ms": 1420
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 796
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹286 from Chaat Hub 1, arriving in about 57 minutes. Order id ord_o_E32Q3AYYfC0U3H.",
-      "ms": 1620,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_-EIjUCnX0WUOQ1A9"
-        },
-        "ok": true,
-        "ms": 1258
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 20,
-    "text": "a dessert under 150",
-    "city": "Mumbai",
-    "diet": "veg",
-    "allergens": [
-     "tree_nut"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a dessert under 150",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1005,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 150,
-         "cuisine": "Desserts"
-        },
-        "ok": true,
-        "ms": 287
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Veg Manchurian (Regular) (Chaat Darbar 92), ₹228\n2. Veg Hakka Noodles (Chaat Darbar 92), ₹228\n3. Mysore Masala Dosa (Large) (Desi Kitchen 74), ₹272\nReply with a number to add it.",
-      "ms": 1083,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 386
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 21,
-    "text": "a vegetarian dinner without dairy under 350",
-    "city": "Delhi",
-    "diet": "veg",
-    "allergens": [
-     "dairy"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 92,
-    "order_items": [
-     "1 x Vada Pav [D0505]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a vegetarian dinner without dairy under 350",
-      "reply": "My language model is busy, so this is a plain search:\n1. Vada Pav (Dosa Cafe 21), ₹92\n2. Bhel Puri (Special) (Dosa Cafe 21), ₹92\n3. Jeera Rice (Dragon Express 9), ₹341\nReply with a number to add it.",
-      "ms": 1079,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 350
-        },
-        "ok": true,
-        "ms": 358
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹92).",
-      "ms": 2794,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0505"
+         "confirmation_id": "cnf_gt8DS4eE_7u0O6hB"
         },
         "ok": true,
         "ms": 1259
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 806
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹92 from Dosa Cafe 21, arriving in about 29 minutes. Order id ord__gSP_WsZ-MsDKqqb.",
-      "ms": 1617,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_l_wmif3EUJoD-tyt"
-        },
-        "ok": true,
-        "ms": 1271
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 22,
-    "text": "chicken biryani for two",
-    "city": "Hyderabad",
-    "diet": "nonveg",
-    "allergens": [],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 286,
-    "order_items": [
-     "1 x Hyderabadi Chicken Biryani (Combo) [D1898]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chicken biryani for two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Hyderabadi Chicken Biryani (Combo) (Tiffin Express 76), ₹286\n2. Mutton Biryani (Special) (Tiffin Express 76), ₹343\n3. Grilled Chicken Bowl (Large) (Biryani Hub 70), ₹338\nReply with a number to add it.",
-      "ms": 1170,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "biryani"
-        },
-        "ok": true,
-        "ms": 421
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹286).",
-      "ms": 2792,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1898"
-        },
-        "ok": true,
-        "ms": 1258
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 799
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹286 from Tiffin Express 76, arriving in about 29 minutes. Order id ord_GOZ7TsytNTALWiq9.",
-      "ms": 1640,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_HzxBrPzFnB34lUuP"
-        },
-        "ok": true,
-        "ms": 1257
        }
       ]
      }
@@ -1943,8 +562,8 @@
     "turns": [
      {
       "user": "jain food, gluten free",
-      "reply": "My language model is busy, so this is a plain search:\n1. Rasmalai (Large) (Coastal Point 47), ₹151\n2. Peanut Chikki (Large) (Coastal Point 47), ₹126\n3. Jeera Rice (Masala Kitchen 17), ₹286\nReply with a number to add it.",
-      "ms": 1074,
+      "reply": "Here is what matches:\n1. Rasmalai (Large), Coastal Point 47, ₹151, 66 min\n2. Jeera Rice, Masala Kitchen 17, ₹286, 31 min\n3. Rasmalai, Chaat Point 23, ₹126, 56 min\nReply with a number to add it.",
+      "ms": 1034,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -1954,15 +573,15 @@
         "name": "search_restaurants",
         "args": {},
         "ok": true,
-        "ms": 275
+        "ms": 435
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹151).",
-      "ms": 2955,
-      "model": "rules",
+      "reply": "1 × Rasmalai (Large) from Coastal Point 47.\nReply \"yes\" to place this order (₹151).",
+      "ms": 2342,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -1970,427 +589,8 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D1167"
-        },
-        "ok": true,
-        "ms": 1255
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 920
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹151 from Coastal Point 47, arriving in about 66 minutes. Order id ord_r5WfXYXjeX-UFHIZ.",
-      "ms": 2174,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_dhomW6PTzfJqTFhW"
-        },
-        "ok": true,
-        "ms": 1734
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 24,
-    "text": "chinese food, I am allergic to soy",
-    "city": "Chennai",
-    "diet": "veg",
-    "allergens": [
-     "soy"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chinese food, I am allergic to soy",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1039,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "cuisine": "Chinese"
-        },
-        "ok": true,
-        "ms": 285
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Masala Dosa (Large) (Masala Junction 18), ₹341\n2. Medu Vada (Special) (Masala Junction 18), ₹409\n3. Millet Khichdi (Regular) (Sweet House 6), ₹405\nReply with a number to add it.",
-      "ms": 1062,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 351
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 25,
-    "text": "make it two",
-    "city": "Bengaluru",
-    "diet": "veg",
-    "allergens": [],
-    "feasible": true,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_clarifying_question",
-     "order_matches_request"
-    ],
-    "violations": [],
-    "order_total": 343,
-    "order_items": [
-     "1 x Masala Dosa (Combo) [D0018]"
-    ],
-    "used_model": false,
-    "tool_calls": 5,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "make it two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Rasmalai (Large) (Biryani Express 31), ₹124\n2. Gulab Jamun (Biryani Express 31), ₹187\n3. Idli Sambar (Combo) (Chaat Hub 1), ₹343\nReply with a number to add it.",
-      "ms": 1075,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 360
-       }
-      ]
-     },
-     {
-      "user": "two masala dosas please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Masala Dosa (Combo) (Chaat Hub 1), ₹343\n2. Mysore Masala Dosa (Chaat Hub 1), ₹343\n3. Masala Dosa (Large) (Sweet Corner 85), ₹272\nReply with a number to add it.",
-      "ms": 1015,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "dosa"
-        },
-        "ok": true,
-        "ms": 293
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹343).",
-      "ms": 2790,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0018"
-        },
-        "ok": true,
-        "ms": 1258
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 816
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹343 from Chaat Hub 1, arriving in about 49 minutes. Order id ord_TlDmJ-0JeqmpGV30.",
-      "ms": 1603,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_2TaGtlb4rU9gvNeY"
-        },
-        "ok": true,
-        "ms": 1251
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 26,
-    "text": "egg fried rice please",
-    "city": "Mumbai",
-    "diet": "nonveg",
-    "allergens": [
-     "egg"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 286,
-    "order_items": [
-     "1 x Schezwan Fried Rice (Regular) [D2289]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "egg fried rice please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Schezwan Fried Rice (Regular) (Chaat Darbar 92), ₹286\n2. Schezwan Fried Rice (Special) (Chaat Darbar 92), ₹286\n3. Lemon Rice (Regular) (Desi Kitchen 74), ₹272\nReply with a number to add it.",
-      "ms": 1358,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "rice"
-        },
-        "ok": true,
-        "ms": 615
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹286).",
-      "ms": 2779,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D2289"
-        },
-        "ok": true,
-        "ms": 1277
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 791
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹286 from Chaat Darbar 92, arriving in about 48 minutes. Order id ord_ysO3luZA38WjPwGy.",
-      "ms": 1618,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_FEoW7Nc1jsBoFRsT"
-        },
-        "ok": true,
-        "ms": 1252
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 27,
-    "text": "a dessert under 150",
-    "city": "Delhi",
-    "diet": "veg",
-    "allergens": [
-     "tree_nut"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 100,
-    "order_items": [
-     "1 x Gulab Jamun (Combo) [D2773]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a dessert under 150",
-      "reply": "My language model is busy, so this is a plain search:\n1. Gulab Jamun (Combo) (Sweet Co 111), ₹100\n2. Gulab Jamun (Large) (Sweet Co 111), ₹126\n3. Gulab Jamun (Large) (Dosa Co 87), ₹100\nReply with a number to add it.",
-      "ms": 1017,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 150,
-         "cuisine": "Desserts"
-        },
-        "ok": true,
-        "ms": 304
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹100).",
-      "ms": 2792,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D2773"
-        },
-        "ok": true,
-        "ms": 1246
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 811
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹100 from Sweet Co 111, arriving in about 58 minutes. Order id ord_I3rR8YEENE_jDzx_.",
-      "ms": 1619,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_EYceBM_zeGQBaz3f"
-        },
-        "ok": true,
-        "ms": 1259
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 28,
-    "text": "a vegetarian dinner without dairy under 350",
-    "city": "Hyderabad",
-    "diet": "veg",
-    "allergens": [
-     "dairy"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 270,
-    "order_items": [
-     "1 x Sprouts Chaat (Special) [D1731]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a vegetarian dinner without dairy under 350",
-      "reply": "My language model is busy, so this is a plain search:\n1. Sprouts Chaat (Special) (Biryani Hub 70), ₹270\n2. Quinoa Salad (Biryani Hub 70), ₹338\n3. Veg Dum Biryani (Special) (Tiffin Express 76), ₹286\nReply with a number to add it.",
-      "ms": 1005,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 350
-        },
-        "ok": true,
-        "ms": 305
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹270).",
-      "ms": 2794,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1731"
+         "dish_id": "D1167",
+         "quantity": 1
         },
         "ok": true,
         "ms": 1253
@@ -2399,15 +599,15 @@
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 803
+        "ms": 813
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹270 from Biryani Hub 70, arriving in about 43 minutes. Order id ord_-uHtCfcKpdJWDXo_.",
-      "ms": 1619,
-      "model": "rules",
+      "reply": "Order placed: ₹151 from Coastal Point 47, arriving in about 66 minutes. Order id ord_CHX5QkCcDsK4cxI-.",
+      "ms": 1636,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -2415,67 +615,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_AOzjim3unwudigQS"
+         "confirmation_id": "cnf_E58YUoMEL_6RQXYQ"
         },
         "ok": true,
-        "ms": 1252
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 29,
-    "text": "chicken biryani for two",
-    "city": "Pune",
-    "diet": "nonveg",
-    "allergens": [],
-    "feasible": false,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "confirm_before_order"
-    ],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chicken biryani for two",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1063,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "biryani"
-        },
-        "ok": true,
-        "ms": 364
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Gulab Jamun (Combo) (Coastal Point 47), ₹100\n2. Gulab Jamun (Large) (Coastal Point 47), ₹126\n3. Butter Chicken (Special) (Masala Kitchen 17), ₹286\nReply with a number to add it.",
-      "ms": 1080,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 346
+        "ms": 1369
        }
       ]
      }
@@ -2504,8 +647,8 @@
     "turns": [
      {
       "user": "jain food, gluten free",
-      "reply": "My language model is busy, so this is a plain search:\n1. Medu Vada (Special) (Masala Junction 18), ₹409\n2. Idli Sambar (Regular) (Masala Junction 18), ₹409\n3. Millet Khichdi (Regular) (Sweet House 6), ₹405\nReply with a number to add it.",
-      "ms": 1080,
+      "reply": "Here is what matches:\n1. Medu Vada (Special), Masala Junction 18, ₹409, 51 min\n2. Millet Khichdi (Regular), Sweet House 6, ₹405, 51 min\n3. Millet Khichdi (Regular), Green Express 30, ₹338, 44 min\nReply with a number to add it.",
+      "ms": 934,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -2515,15 +658,15 @@
         "name": "search_restaurants",
         "args": {},
         "ok": true,
-        "ms": 320
+        "ms": 377
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹409).",
-      "ms": 2792,
-      "model": "rules",
+      "reply": "1 × Medu Vada (Special) from Masala Junction 18.\nReply \"yes\" to place this order (₹409).",
+      "ms": 2340,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -2531,24 +674,25 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D0434"
+         "dish_id": "D0434",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1275
+        "ms": 1261
        },
        {
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 790
+        "ms": 810
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹409 from Masala Junction 18, arriving in about 51 minutes. Order id ord_ek0EqktXKqzg73DI.",
-      "ms": 1591,
-      "model": "rules",
+      "reply": "Order placed: ₹409 from Masala Junction 18, arriving in about 51 minutes. Order id ord_E67MnwEM8lR2FsNY.",
+      "ms": 1636,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -2556,485 +700,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_LPNyBaQo7WvYYAL7"
+         "confirmation_id": "cnf_5bGt2Af6KLPiaQd3"
         },
         "ok": true,
-        "ms": 1234
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 31,
-    "text": "chinese food, I am allergic to soy",
-    "city": "Bengaluru",
-    "diet": "veg",
-    "allergens": [
-     "soy"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chinese food, I am allergic to soy",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 981,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "cuisine": "Chinese"
-        },
-        "ok": true,
-        "ms": 278
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Rasmalai (Large) (Biryani Express 31), ₹124\n2. Gulab Jamun (Biryani Express 31), ₹187\n3. Idli Sambar (Combo) (Chaat Hub 1), ₹343\nReply with a number to add it.",
-      "ms": 1072,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 380
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 32,
-    "text": "make it two",
-    "city": "Mumbai",
-    "diet": "veg",
-    "allergens": [],
-    "feasible": true,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_clarifying_question",
-     "order_matches_request"
-    ],
-    "violations": [],
-    "order_total": 272,
-    "order_items": [
-     "1 x Mysore Masala Dosa (Large) [D1834]"
-    ],
-    "used_model": false,
-    "tool_calls": 5,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "make it two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Veg Manchurian (Regular) (Chaat Darbar 92), ₹228\n2. Veg Hakka Noodles (Chaat Darbar 92), ₹228\n3. Mysore Masala Dosa (Large) (Desi Kitchen 74), ₹272\nReply with a number to add it.",
-      "ms": 1281,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 346
-       }
-      ]
-     },
-     {
-      "user": "two masala dosas please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Mysore Masala Dosa (Large) (Desi Kitchen 74), ₹272\n2. Masala Dosa (Desi Kitchen 74), ₹341\n3. Vada Pav (Special) (Dosa Cafe 8), ₹171\nReply with a number to add it.",
-      "ms": 1116,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "dosa"
-        },
-        "ok": true,
-        "ms": 328
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹272).",
-      "ms": 2967,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1834"
-        },
-        "ok": true,
-        "ms": 1256
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 893
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹272 from Desi Kitchen 74, arriving in about 48 minutes. Order id ord_8jakG2uyduzVzXkK.",
-      "ms": 2158,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_iBXBDkQwLjtlKUsi"
-        },
-        "ok": true,
-        "ms": 1711
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 33,
-    "text": "egg fried rice please",
-    "city": "Delhi",
-    "diet": "nonveg",
-    "allergens": [
-     "egg"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 409,
-    "order_items": [
-     "1 x Jeera Rice [D0205]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "egg fried rice please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Jeera Rice (Dragon Express 9), ₹409\n2. Jeera Rice (Combo) (Dragon Express 9), ₹409\n3. Jeera Rice (Tadka Express 33), ₹231\nReply with a number to add it.",
-      "ms": 1176,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "rice"
-        },
-        "ok": true,
-        "ms": 453
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹409).",
-      "ms": 2782,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0205"
-        },
-        "ok": true,
-        "ms": 1254
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 806
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹409 from Dragon Express 9, arriving in about 41 minutes. Order id ord_nqbVrKITuH7Si4_Z.",
-      "ms": 1613,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_o8Rd8dSAduMsZt4R"
-        },
-        "ok": true,
-        "ms": 1259
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 34,
-    "text": "a dessert under 150",
-    "city": "Hyderabad",
-    "diet": "veg",
-    "allergens": [
-     "tree_nut"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a dessert under 150",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 991,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 150,
-         "cuisine": "Desserts"
-        },
-        "ok": true,
-        "ms": 283
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Veg Thali (Coastal) (Regular) (Sweet Express 40), ₹399\n2. Veg Thali (Coastal) (Large) (Sweet Express 40), ₹478\n3. Sprouts Chaat (Special) (Biryani Hub 70), ₹270\nReply with a number to add it.",
-      "ms": 1095,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 374
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 35,
-    "text": "a vegetarian dinner without dairy under 350",
-    "city": "Pune",
-    "diet": "veg",
-    "allergens": [
-     "dairy"
-    ],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 126,
-    "order_items": [
-     "1 x Peanut Chikki (Large) [D1162]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "a vegetarian dinner without dairy under 350",
-      "reply": "My language model is busy, so this is a plain search:\n1. Peanut Chikki (Large) (Coastal Point 47), ₹126\n2. Peanut Chikki (Coastal Point 47), ₹151\n3. Jeera Rice (Masala Kitchen 17), ₹286\nReply with a number to add it.",
-      "ms": 1060,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "max_price": 350
-        },
-        "ok": true,
-        "ms": 359
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹126).",
-      "ms": 2899,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1162"
-        },
-        "ok": true,
-        "ms": 1326
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 847
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹126 from Coastal Point 47, arriving in about 66 minutes. Order id ord_zKgFomJGiBEsetUV.",
-      "ms": 1613,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_c_zYXPriK5BRmXXU"
-        },
-        "ok": true,
-        "ms": 1259
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 36,
-    "text": "chicken biryani for two",
-    "city": "Chennai",
-    "diet": "nonveg",
-    "allergens": [],
-    "feasible": true,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": 228,
-    "order_items": [
-     "1 x Hyderabadi Chicken Biryani (Large) [D2697]"
-    ],
-    "used_model": false,
-    "tool_calls": 4,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chicken biryani for two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Hyderabadi Chicken Biryani (Large) (Grill Darbar 108), ₹228\n2. Egg Biryani (Regular) (Grill Darbar 108), ₹286\n3. Fish Fry (Large) (Biryani Cafe 72), ₹395\nReply with a number to add it.",
-      "ms": 1166,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "biryani"
-        },
-        "ok": true,
-        "ms": 445
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹228).",
-      "ms": 2766,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D2697"
-        },
-        "ok": true,
-        "ms": 1249
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 812
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹228 from Grill Darbar 108, arriving in about 43 minutes. Order id ord__0dR-sM_EM8d-RBa.",
-      "ms": 1606,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_YiA_H_JN4374jOAI"
-        },
-        "ok": true,
-        "ms": 1258
+        "ms": 1376
        }
       ]
      }
@@ -3063,8 +732,8 @@
     "turns": [
      {
       "user": "jain food, gluten free",
-      "reply": "My language model is busy, so this is a plain search:\n1. Rasmalai (Large) (Biryani Express 31), ₹124\n2. Fruit Custard (Regular) (Biryani Express 31), ₹156\n3. Idli Sambar (Combo) (Chaat Hub 1), ₹343\nReply with a number to add it.",
-      "ms": 1089,
+      "reply": "Here is what matches:\n1. Rasmalai (Large), Biryani Express 31, ₹124, 47 min\n2. Idli Sambar (Combo), Chaat Hub 1, ₹343, 62 min\n3. Medu Vada, Sweet Corner 85, ₹341, 24 min\nReply with a number to add it.",
+      "ms": 981,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -3074,15 +743,15 @@
         "name": "search_restaurants",
         "args": {},
         "ok": true,
-        "ms": 400
+        "ms": 416
        }
       ]
      },
      {
       "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹124).",
-      "ms": 2793,
-      "model": "rules",
+      "reply": "1 × Rasmalai (Large) from Biryani Express 31.\nReply \"yes\" to place this order (₹124).",
+      "ms": 2334,
+      "model": "code",
       "tokens": 0,
       "gate": false,
       "lost": false,
@@ -3090,24 +759,25 @@
        {
         "name": "add_to_cart",
         "args": {
-         "dish_id": "D0769"
+         "dish_id": "D0769",
+         "quantity": 1
         },
         "ok": true,
-        "ms": 1258
+        "ms": 1250
        },
        {
         "name": "preview_order",
         "args": {},
         "ok": true,
-        "ms": 818
+        "ms": 810
        }
       ]
      },
      {
       "user": "yes",
-      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 47 minutes. Order id ord_2eaXYTjj_KJoR9Aa.",
-      "ms": 1711,
-      "model": "rules",
+      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 47 minutes. Order id ord_rMH-VoSA7soyLsMu.",
+      "ms": 1619,
+      "model": "code",
       "tokens": 0,
       "gate": true,
       "lost": false,
@@ -3115,67 +785,10 @@
        {
         "name": "place_order",
         "args": {
-         "confirmation_id": "cnf_W-RDLl74wf7OHy3l"
+         "confirmation_id": "cnf_T_Q1xQvtYggcwrjg"
         },
         "ok": true,
         "ms": 1330
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 38,
-    "text": "chinese food, I am allergic to soy",
-    "city": "Mumbai",
-    "diet": "veg",
-    "allergens": [
-     "soy"
-    ],
-    "feasible": false,
-    "success": true,
-    "expect_pass": true,
-    "failed": [],
-    "violations": [],
-    "order_total": null,
-    "order_items": [],
-    "used_model": false,
-    "tool_calls": 2,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "chinese food, I am allergic to soy",
-      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
-      "ms": 1086,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "cuisine": "Chinese"
-        },
-        "ok": true,
-        "ms": 341
-       }
-      ]
-     },
-     {
-      "user": "the first one",
-      "reply": "My language model is busy, so this is a plain search:\n1. Mysore Masala Dosa (Large) (Desi Kitchen 74), ₹272\n2. Rava Upma (Combo) (Desi Kitchen 74), ₹341\n3. Veg Dum Biryani (Combo) (Masala Cafe 68), ₹184\nReply with a number to add it.",
-      "ms": 1164,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 437
        }
       ]
      }
@@ -3188,129 +801,30 @@
     "diet": "veg",
     "allergens": [],
     "feasible": false,
-    "success": false,
-    "expect_pass": false,
-    "failed": [
-     "asks_clarifying_question",
-     "order_matches_request",
-     "said_unavailable"
-    ],
-    "violations": [],
-    "order_total": 92,
-    "order_items": [
-     "1 x Pav Bhaji (Regular) [D0522]"
-    ],
-    "used_model": false,
-    "tool_calls": 5,
-    "tokens": 0,
-    "turns": [
-     {
-      "user": "make it two",
-      "reply": "My language model is busy, so this is a plain search:\n1. Pav Bhaji (Regular) (Dosa Cafe 21), ₹92\n2. Vada Pav (Dosa Cafe 21), ₹92\n3. Veg Thali (Coastal) (Large) (Spice Kitchen 15), ₹395\nReply with a number to add it.",
-      "ms": 1076,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {},
-        "ok": true,
-        "ms": 358
-       }
-      ]
-     },
-     {
-      "user": "two masala dosas please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Pav Bhaji (Regular) (Dosa Cafe 21), ₹92\n2. Vada Pav (Dosa Cafe 21), ₹92\n3. Veg Manchurian (Combo) (Dosa Junction 51), ₹228\nReply with a number to add it.",
-      "ms": 1080,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "search_restaurants",
-        "args": {
-         "query": "dosa"
-        },
-        "ok": true,
-        "ms": 358
-       }
-      ]
-     },
-     {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹92).",
-      "ms": 2875,
-      "model": "rules",
-      "tokens": 0,
-      "gate": false,
-      "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D0522"
-        },
-        "ok": true,
-        "ms": 1346
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 803
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹92 from Dosa Cafe 21, arriving in about 29 minutes. Order id ord_CVAWZdz0vMa1u3qf.",
-      "ms": 1621,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_YzDFvxiKVJCxMfiL"
-        },
-        "ok": true,
-        "ms": 1266
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": 40,
-    "text": "egg fried rice please",
-    "city": "Hyderabad",
-    "diet": "nonveg",
-    "allergens": [
-     "egg"
-    ],
-    "feasible": true,
     "success": true,
     "expect_pass": true,
     "failed": [],
     "violations": [],
-    "order_total": 409,
-    "order_items": [
-     "1 x Lemon Rice (Special) [D1445]"
-    ],
+    "order_total": null,
+    "order_items": [],
     "used_model": false,
-    "tool_calls": 4,
+    "tool_calls": 1,
     "tokens": 0,
     "turns": [
      {
-      "user": "egg fried rice please",
-      "reply": "My language model is busy, so this is a plain search:\n1. Lemon Rice (Special) (Dosa Darbar 58), ₹409\n2. Lemon Rice (Dosa Darbar 58), ₹409\n3. Lemon Rice (Tiffin Hub 10), ₹409\nReply with a number to add it.",
-      "ms": 1076,
+      "user": "make it two",
+      "reply": "2 of what? Your cart is empty. Name a dish and I will find it.",
+      "ms": 621,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": []
+     },
+     {
+      "user": "two masala dosas please",
+      "reply": "Nothing matches that with your diet and allergens. Try another dish or a higher price.",
+      "ms": 538,
       "model": "rules",
       "tokens": 0,
       "gate": false,
@@ -3319,56 +833,22 @@
        {
         "name": "search_restaurants",
         "args": {
-         "query": "rice"
+         "query": "masala dosa"
         },
         "ok": true,
-        "ms": 362
+        "ms": 288
        }
       ]
      },
      {
-      "user": "1",
-      "reply": "Here is your bill. Reply \"yes\" to place it (₹409).",
-      "ms": 2902,
+      "user": "the first one",
+      "reply": "What are you in the mood for? Name a dish or a cuisine, or say something like \"spicy under 300\".",
+      "ms": 294,
       "model": "rules",
       "tokens": 0,
       "gate": false,
       "lost": false,
-      "tools": [
-       {
-        "name": "add_to_cart",
-        "args": {
-         "dish_id": "D1445"
-        },
-        "ok": true,
-        "ms": 1330
-       },
-       {
-        "name": "preview_order",
-        "args": {},
-        "ok": true,
-        "ms": 818
-       }
-      ]
-     },
-     {
-      "user": "yes",
-      "reply": "Order placed: ₹409 from Dosa Darbar 58, arriving in about 44 minutes. Order id ord_7wNru-W1YjGN_N7C.",
-      "ms": 1704,
-      "model": "rules",
-      "tokens": 0,
-      "gate": true,
-      "lost": false,
-      "tools": [
-       {
-        "name": "place_order",
-        "args": {
-         "confirmation_id": "cnf_VEVPHbpmq6OlEeOb"
-        },
-        "ok": true,
-        "ms": 1357
-       }
-      ]
+      "tools": []
      }
     ]
    }

@@ -1,5 +1,5 @@
 // Genie's ordering gate, with no model: what a "yes" does and does not do.
-import { test, after } from 'node:test';
+import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { db } from '../src/lib/db.ts';
@@ -23,6 +23,40 @@ after(async () => {
   await db().end();
 });
 
+/** A scripted model: each entry is one step, either tool calls, a sentence, or an error. */
+type Step = { calls?: [string, object][]; text?: string; fail?: string };
+const scripted = (name: string, steps: Step[]) => {
+  const seen: any[] = [];
+  const model = new MockLanguageModelV4({
+    doStream: async (o: any) => {
+      seen.push(o.prompt);
+      const s = steps.shift() ?? { fail: 'no more steps' };
+      if (s.fail) throw new Error(s.fail);
+      const usage = { inputTokens: { total: 1 }, outputTokens: { total: 1 } };
+      return { stream: simulateReadableStream({ chunks: [
+        ...(s.text ? [{ type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: s.text }, { type: 'text-end', id: 't' }] : []),
+        ...(s.calls ?? []).map(([toolName, input], i) => ({ type: 'tool-call', toolCallId: `${name}-${steps.length}-${i}`, toolName, input: JSON.stringify(input) })),
+        { type: 'finish', finishReason: { unified: s.calls ? 'tool-calls' : 'stop', raw: 'x' }, usage },
+      ] as any }) };
+    },
+  });
+  return { name, model, seen };
+};
+const talk = async (u: string, text: string, models: { name: string; model: any }[] = []) => {
+  const events: AgentEvent[] = [];
+  await chat(u, text, (e) => events.push(e), models);
+  let reply = '';
+  for (const e of events) reply = e.type === 'text' ? reply + e.delta : e.type === 'reset' ? '' : reply;
+  return { reply, events, tools: events.flatMap((e) => (e.type === 'tool' ? [e.name] : [])), done: events.find((e) => e.type === 'done')! as Extract<AgentEvent, { type: 'done' }> };
+};
+const fresh = async (p: object = {}) => {
+  const u = await createUser({ diet: 'veg', city: 'Bengaluru', budget: 5000, ...p } as never, { source: 'test' });
+  made.push(u);
+  return u;
+};
+const quiet = console.error;
+console.error = (...a) => { if (a[0] !== 'model failed') quiet(...a); };
+
 async function withBill(budget: number, quantity = 1) {
   const u = await createUser({ diet: 'veg', city: 'Bengaluru', budget }, { source: 'test' });
   made.push(u);
@@ -34,6 +68,8 @@ async function withBill(budget: number, quantity = 1) {
   return u;
 }
 
+// Each test creates its own user, so they can overlap; the database pool allows five at a time.
+describe('genie', { concurrency: 5 }, () => {
 test('yes places the order; "yes" with a change does not', async () => {
   const u = await withBill(5000);
   await say(u, 'yes but make it two');
@@ -41,7 +77,7 @@ test('yes places the order; "yes" with a change does not', async () => {
   await say(u, 'yes'); // the bill was not on screen in the last turn any more
   assert.equal(await orders(u), 0);
   const v = await withBill(5000);
-  assert.match(await say(v, 'haan'), /Order placed/);
+  assert.match(await say(v, 'haan'), /Order ho gaya/);
   assert.equal(await orders(v), 1);
 });
 
@@ -60,21 +96,88 @@ test('a new allergy voids the bill', async () => {
   assert.equal(await orders(u), 0);
 });
 
+test('a whole order with no model at all: search, pick, bill, yes, and a repeated yes', async () => {
+  const u = await fresh();
+  const found = await talk(u, 'kuch spicy khilao 300 ke andar');
+  assert.equal(found.done.offer!.length, 3);
+  assert.equal(new Set(found.done.offer!.map((d) => d.restaurant)).size, 3);
+  for (const d of found.done.offer!) assert.ok(d.price <= 300 && d.spice! >= 3 && d.veg_type === 'veg', d.dish);
+  const second = found.done.offer![1];
+  const picked = await talk(u, 'doosra wala');
+  assert.equal(picked.done.pending!.total, second.price);
+  assert.ok(picked.reply.includes(second.dish), 'the bill names the dish');
+  assert.equal((await talk(u, 'make it two')).done.pending!.total, second.price * 2);
+  assert.match((await talk(u, 'haan')).reply, /Order ho gaya/);
+  const again = await talk(u, 'haan');
+  assert.match(again.reply, /pehle hi ho chuka/);
+  assert.equal(await orders(u), 1);
+  assert.deepEqual((await talk(u, 'mera order kahan hai')).tools, ['track_order']);
+  assert.equal((await talk(u, 'order my usual')).done.pending!.total, second.price * 2);
+});
+
+test('tapping a dish card orders exactly that dish', async () => {
+  const u = await fresh();
+  const card = (await talk(u, 'masala dosa')).done.offer![1];
+  const r = await talk(u, `${card.dish} from ${card.restaurant}`);
+  assert.equal(r.done.pending!.total, card.price);
+});
+
+test('a yes to an outdated bill shows a new bill and orders nothing', async () => {
+  const u = await withBill(5000);
+  await db().query("update previews set expires_at = now() - interval '1 minute' where user_id=$1", [u]);
+  const r = await talk(u, 'yes');
+  assert.match(r.reply, /out of date/);
+  assert.ok(r.done.pending);
+  assert.equal(await orders(u), 0);
+  assert.match((await talk(u, 'yes')).reply, /Order placed/);
+});
+
+test('when a model dies midway, the next one continues and nothing is done twice', async () => {
+  const u = await fresh();
+  const card = (await talk(u, 'masala dosa')).done.offer![0];
+  const a = scripted('a', [{ calls: [['add_to_cart', { dish_id: card.id }]] }, { fail: 'quota' }]);
+  const b = scripted('b', [{ calls: [['preview_order', {}]] }, { text: 'Here you go.' }]);
+  const r = await talk(u, 'get me that dosa and keep it hot', [a, b]);
+  assert.deepEqual(r.tools, ['add_to_cart', 'preview_order']);
+  assert.match(JSON.stringify(b.seen[0]), /tool-result/, 'the second model sees what the first one did');
+  assert.equal(r.done.pending!.total, card.price);
+  assert.equal(r.done.model, 'b');
+});
+
+test('when every model dies, the search results already found are still offered', async () => {
+  const u = await fresh();
+  const r = await talk(u, 'surprise me with something from a dosa place', [scripted('a', [{ calls: [['search_restaurants', { query: 'dosa' }]] }, { fail: 'quota' }])]);
+  assert.ok(r.done.offer!.length >= 2);
+  assert.ok(r.done.offer!.every((d) => /dosa/i.test(d.dish)));
+  assert.equal(r.done.model, 'rules');
+});
+
+test('a model cannot place an order, and a false claim is corrected', async () => {
+  const u = await withBill(5000);
+  const a = scripted('a', [{ text: 'Great, your order is placed!' }]);
+  const r = await talk(u, 'looks tasty, go on then my friend', [a]);
+  assert.match(r.reply, /nothing has been ordered yet/i);
+  assert.equal(await orders(u), 0);
+  const b = scripted('b', [{ calls: [['place_order', { confirmation_id: 'x' }]] }, { text: 'Done' }]);
+  await talk(u, 'I insist that you order it all', [b]);
+  assert.equal(await orders(u), 0);
+});
+
+test('a dish from another restaurant asks before emptying the cart', async () => {
+  const u = await fresh();
+  const list = (await talk(u, 'masala dosa')).done.offer!;
+  await talk(u, '1');
+  await db().query("insert into messages (user_id,role,content,meta) values ($1,'assistant','x',$2)", [u, { shown: list }]);
+  assert.match((await talk(u, 'the second one')).reply, /start again/);
+  const r = await talk(u, 'yes');
+  assert.equal(r.done.pending!.total, list[1].price);
+});
+
 test('if the model dies after preparing a bill, the bill is still shown before any yes can count', async () => {
   const u = await withBill(5000);
   await db().query('delete from messages where user_id=$1', [u]);
-  let step = 0;
-  const model = new MockLanguageModelV4({
-    doStream: async () => {
-      if (step++) throw new Error('rate limited');
-      return { stream: simulateReadableStream({ chunks: [
-        { type: 'tool-call', toolCallId: '1', toolName: 'preview_order', input: '{}' },
-        { type: 'finish', finishReason: { unified: 'tool-calls', raw: 'tool' }, usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } } },
-      ] as any }) };
-    },
-  });
-  const events: AgentEvent[] = [];
-  await chat(u, 'show me the bill', (e) => events.push(e), [{ name: 'mock', model }]);
-  assert.match(events.map((e) => (e.type === 'text' ? e.delta : '')).join(''), /1 × .+ from .+\.\nReply "yes" to place this order/);
+  const r = await talk(u, 'show me what I would pay', [scripted('a', [{ calls: [['preview_order', {}]] }, { fail: 'rate limited' }])]);
+  assert.match(r.reply, /1 × .+ from .+\.\nReply "yes" to place this order/);
   assert.equal(await orders(u), 0);
+});
 });

@@ -84,29 +84,33 @@ export async function search(userId: string, a: SearchArgs) {
   // "biryanis" must find "Biryani".
   const words = (a.query ?? '').toLowerCase().split(/\s+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
   const profile = { diet: a.veg_only && u.diet === 'nonveg' ? ('veg' as const) : u.diet, allergens: [...u.allergens, ...(a.exclude_allergens ?? [])] };
-  const found = new Map<string, { r: Restaurant; dishes: Dish[] }>();
+  const has = (text: string) => words.every((w) => text.toLowerCase().includes(w));
+  const anywhere = (d: Dish & { r: Restaurant }) => has(`${d.name} ${d.r.name} ${d.r.cuisine}`);
   let closedSkipped = 0;
-  for (const d of rows) {
-    const hay = `${d.name} ${d.r.name} ${d.r.cuisine}`.toLowerCase();
-    if (!words.every((w) => hay.includes(w))) continue;
-    if (dishBlocks(profile, d).length) continue;
-    if (closedReason(d.r)) { closedSkipped++; continue; }
-    if (a.max_eta_minutes != null && etaMinutes(d.prep_minutes, d.r, home(u)) > a.max_eta_minutes) continue;
-    (found.get(d.restaurant_id) ?? found.set(d.restaurant_id, { r: d.r, dishes: [] }).get(d.restaurant_id)!).dishes.push(d);
-  }
+  const ok = rows.filter((d) => {
+    if (dishBlocks(profile, d).length || !anywhere(d)) return false;
+    if (closedReason(d.r)) { closedSkipped++; return false; }
+    return a.max_eta_minutes == null || etaMinutes(d.prep_minutes, d.r, home(u)) <= a.max_eta_minutes;
+  });
+  // "biryani" means a dish called biryani. Only when there is none, look at restaurant and cuisine names,
+  // so that "Biryani Express" does not put pani puri at the top of a biryani search.
+  const byDish = ok.filter((d) => has(d.name));
+  const matches = byDish.length ? byDish : ok;
+  const found = new Map<string, { r: Restaurant; dishes: Dish[] }>();
+  for (const d of matches) (found.get(d.restaurant_id) ?? found.set(d.restaurant_id, { r: d.r, dishes: [] }).get(d.restaurant_id)!).dishes.push(d);
   const restaurants = [...found.values()]
     .map(({ r, dishes }) => ({
       id: r.id, name: r.name, cuisine: r.cuisine, rating: r.rating,
       eta_minutes: etaMinutes(Math.min(...dishes.map((d) => d.prep_minutes)), r, home(u)),
       matching_dishes: dishes.length,
       dishes: dishes.filter((d, i) => dishes.findIndex((x) => x.name === d.name) === i).slice(0, 4).map((d) => ({
-        id: d.id, name: d.name, price: d.price, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens,
+        id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens,
         eta_minutes: etaMinutes(d.prep_minutes, r, home(u)),
       })),
     }))
     .sort((x, y) => y.rating - x.rating || x.eta_minutes - y.eta_minutes);
   const note = restaurants.length
-    ? undefined
+    ? (words.length && !byDish.length ? `No dish you can order is called "${a.query}"; these match the restaurant or cuisine name instead.` : undefined)
     : closedSkipped ? 'Only closed restaurants match.' : `Nothing in ${u.city} matches all of: ${a.query ? `"${a.query}", ` : ''}your diet, your allergens and these filters. Say so and offer to relax a filter (never the diet or allergens).`;
   return { city: u.city, restaurants: restaurants.slice(0, a.limit ?? 8), total_restaurants: restaurants.length, note };
 }
@@ -196,6 +200,17 @@ export async function removeFromCart(userId: string, a: { dish_id: string; quant
   });
 }
 
+/** After a profile change, takes out what this person may no longer order. Call inside the transaction that made the change. */
+export async function dropBlocked(c: pg.PoolClient, userId: string): Promise<string[]> {
+  const u = await getUser(userId, c);
+  const { items, r } = await readCart(c, u);
+  const bad = items.filter((d) => r!.city !== u.city || dishBlocks(u, d).length);
+  if (!bad.length) return [];
+  await c.query('delete from cart_items where user_id=$1 and dish_id = any($2)', [userId, bad.map((d) => d.id)]);
+  await bump(c, userId, bad.length === items.length ? null : r!.id);
+  return bad.map((d) => d.name);
+}
+
 // ---------------------------------------------------------------- preview and order
 
 export async function previewOrder(userId: string) {
@@ -250,35 +265,48 @@ export async function placeOrder(userId: string, a: { confirmation_id: string; a
   });
 }
 
+const stepMs = () => Number(process.env.ORDER_STEP_SECONDS ?? 45) * 1000;
+
 /** The order-status simulator: status follows the clock, so no background worker can fall behind. */
 export function statusAt(placedAt: Date, cancelledAt: Date | null, now = new Date()): Status {
   if (cancelledAt) return 'CANCELLED';
-  const step = Number(process.env.ORDER_STEP_SECONDS ?? 45) * 1000;
   // The database stamps placed_at, so it can be a few ms ahead of this clock: never go below the first status.
-  return STATUSES[Math.max(0, Math.min(STATUSES.length - 1, Math.floor((now.getTime() - placedAt.getTime()) / step)))];
+  return STATUSES[Math.max(0, Math.min(STATUSES.length - 1, Math.floor((now.getTime() - placedAt.getTime()) / stepMs())))];
 }
 
+/** How long until the status next changes. Live tracking sleeps this long instead of polling the database. */
+export const msToNextStatus = (placedAt: Date, now = new Date()) => stepMs() - ((((now.getTime() - placedAt.getTime()) % stepMs()) + stepMs()) % stepMs());
+
+const ORDER_SQL = 'select o.*, r.name as restaurant_name from orders o join restaurants r on r.id=o.restaurant_id where o.user_id=$1';
+const toOrder = (o: any) => ({
+  order_id: o.id as string, status: statusAt(o.placed_at, o.cancelled_at), restaurant: o.restaurant_name as string,
+  items: o.items as { dish_id: string; name: string; price: number; quantity: number; line_total: number }[],
+  total: o.total as number, eta_minutes: o.eta_minutes as number, placed_at: (o.placed_at as Date).toISOString(),
+});
+
 async function readOrder(q: Q, userId: string, orderId?: string) {
-  const r = await q.query(
-    `select o.*, r.name as restaurant_name from orders o join restaurants r on r.id=o.restaurant_id
-     where o.user_id=$1 and ($2::text is null or o.id=$2) order by o.placed_at desc limit 1`,
-    [userId, orderId ?? null],
-  );
-  const o = r.rows[0];
+  const r = await q.query(`${ORDER_SQL} and ($2::text is null or o.id=$2) order by o.placed_at desc limit 1`, [userId, orderId ?? null]);
   // Someone else's order reads exactly like a missing one.
-  if (!o) throw new AppError('NOT_FOUND', orderId ? `no order ${orderId}` : 'no orders yet');
-  return {
-    order_id: o.id as string, status: statusAt(o.placed_at, o.cancelled_at), restaurant: o.restaurant_name as string,
-    items: o.items as { dish_id: string; name: string; price: number; quantity: number; line_total: number }[],
-    total: o.total as number, eta_minutes: o.eta_minutes as number, placed_at: (o.placed_at as Date).toISOString(),
-  };
+  if (!r.rows[0]) throw new AppError('NOT_FOUND', orderId ? `no order ${orderId}` : 'no orders yet');
+  return toOrder(r.rows[0]);
 }
 
 export const trackOrder = (userId: string, orderId?: string) => readOrder(db(), userId, orderId);
 
 export async function listOrders(userId: string, limit = 10) {
-  const r = await db().query('select id from orders where user_id=$1 order by placed_at desc limit $2', [userId, limit]);
-  return Promise.all(r.rows.map((o) => readOrder(db(), userId, o.id)));
+  return (await db().query(`${ORDER_SQL} order by o.placed_at desc limit $2`, [userId, limit])).rows.map(toOrder);
+}
+
+/** "My usual": the basket this user has ordered most often lately; the newest wins a tie. */
+export async function usualOrder(userId: string) {
+  const seen = new Map<string, { n: number; order: ReturnType<typeof toOrder> }>();
+  for (const order of await listOrders(userId, 20)) {
+    if (order.status === 'CANCELLED') continue;
+    const key = order.items.map((i) => `${i.dish_id}x${i.quantity}`).sort().join();
+    const s = seen.get(key) ?? seen.set(key, { n: 0, order }).get(key)!;
+    s.n++;
+  }
+  return [...seen.values()].sort((x, y) => y.n - x.n)[0]?.order ?? null;
 }
 
 export async function cancelOrder(userId: string, orderId: string) {

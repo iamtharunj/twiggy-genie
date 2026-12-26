@@ -12,7 +12,7 @@ const cart = {
 const order = {
   order_id: z.string(), status: z.string(), restaurant: z.string(), items: z.array(line), total: z.number(), eta_minutes: z.number(), placed_at: z.string(),
 };
-const dish = z.object({ id: z.string(), name: z.string(), price: z.number(), spice_level: z.number(), rating: z.number(), allergens: z.array(z.string()) });
+const dish = z.object({ id: z.string(), name: z.string(), price: z.number(), veg_type: z.string().describe('veg, egg or nonveg'), spice_level: z.number(), rating: z.number(), allergens: z.array(z.string()) });
 
 type Tool<I extends z.ZodObject = z.ZodObject> = {
   name: string; title: string; description: string; input: I; output: z.ZodObject; readOnly?: boolean;
@@ -50,7 +50,7 @@ export const TOOLS: Tool[] = [
     input: z.object({ restaurant_id: z.string().max(20) }),
     output: z.object({
       restaurant: z.object({ id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(), rating: z.number(), open_hours: z.string(), taking_orders: z.boolean() }),
-      dishes: z.array(dish.extend({ veg_type: z.string(), jain_friendly: z.boolean(), prep_minutes: z.number(), allowed: z.boolean(), blocked_because: z.array(z.string()) })),
+      dishes: z.array(dish.extend({ jain_friendly: z.boolean(), prep_minutes: z.number(), allowed: z.boolean(), blocked_because: z.array(z.string()) })),
     }),
     run: (u, a) => commerce.menu(u, a.restaurant_id),
   }),

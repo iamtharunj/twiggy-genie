@@ -34,6 +34,12 @@ export function dietAllows(diet: Diet, d: DishFacts): boolean {
   return d.veg_type === 'veg';
 }
 
+/** Never loosens: jain is stricter than veg, veg than eggetarian, eggetarian than nonveg. */
+export function tighterDiet(current: Diet, stated: Diet | null): Diet {
+  const rank: Record<Diet, number> = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
+  return stated && rank[stated] > rank[current] ? stated : current;
+}
+
 /** Why this dish may not be ordered for this person; empty when it may. */
 export function dishBlocks(profile: Profile, d: DishFacts): string[] {
   const out: string[] = [];

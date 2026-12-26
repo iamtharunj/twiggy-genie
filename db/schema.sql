@@ -35,6 +35,8 @@ create table if not exists previews (
   snapshot jsonb not null, total int not null, expires_at timestamptz not null, order_id text,
   created_at timestamptz not null default now()
 );
+-- a profile change voids every open preview of that user, so that lookup needs its own small index
+create index if not exists previews_open on previews (user_id) where order_id is null;
 create table if not exists orders (
   id text primary key, user_id uuid not null references users on delete cascade, restaurant_id text not null references restaurants,
   items jsonb not null, total int not null, eta_minutes int not null, preview_id text not null unique references previews,
@@ -51,4 +53,5 @@ create table if not exists events (
   id bigserial primary key, user_id uuid, source text not null, tool text not null, ok boolean not null,
   code text, ms int not null, created_at timestamptz not null default now()
 );
+create index if not exists events_time on events (created_at);
 create table if not exists rate_limits (key text not null, bucket bigint not null, n int not null default 1, primary key (key, bucket));
