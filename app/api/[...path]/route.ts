@@ -6,6 +6,7 @@ import { checkPassword, createUser, hashPassword, hit, issueToken, rateLimit, sh
 import { callTool, hasNul } from '../../../src/lib/tools.ts';
 import { chat, type AgentEvent } from '../../../src/lib/agent.ts';
 import { models } from '../../../src/lib/models.ts';
+import { weather } from '../../../src/lib/weather.ts';
 import { bearer, clientIp, cookie, errorResponse, fail, foreignOrigin, json, sessionUser } from '../../../src/lib/http.ts';
 
 export const runtime = 'nodejs';
@@ -121,8 +122,9 @@ async function route(req: Request, path: string): Promise<Response> {
   if ((id = /^orders\/([\w-]+)$/.exec(path)) && m === 'GET') return run('track_order', { order_id: id[1] });
   if ((id = /^orders\/([\w-]+)\/cancel$/.exec(path)) && m === 'POST') return run('cancel_order', { order_id: id[1] });
 
+  if (path === 'weather' && m === 'GET') return json({ weather: await weather((await getUser(userId)).city) });
   if (path === 'chat' && m === 'GET') {
-    const r = await db().query('select role, content, meta from messages where user_id=$1 order by id desc limit 40', [userId]);
+    const r = await db().query('select id::int, role, content, meta from messages where user_id=$1 order by id desc limit 40', [userId]);
     return json({ messages: r.rows.reverse() });
   }
   if (path === 'chat' && m === 'DELETE') {

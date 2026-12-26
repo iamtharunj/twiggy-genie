@@ -180,4 +180,13 @@ test('if the model dies after preparing a bill, the bill is still shown before a
   assert.match(r.reply, /1 × .+ from .+\.\nReply "yes" to place this order/);
   assert.equal(await orders(u), 0);
 });
+
+test('a dish nobody can serve now is said plainly, with something else to eat', async () => {
+  // In the dataset no kitchen in Bengaluru sells thali, and in Chennai every kitchen with jeera rice is marked closed.
+  for (const [city, dish] of [['Bengaluru', 'thali'], ['Chennai', 'jeera rice']]) {
+    const t = await talk(await fresh({ city }), `${dish} under 400`);
+    assert.match(t.reply, /^No open kitchen in your city serves that/, city);
+    for (const d of t.done.offer!) assert.ok(d.price <= 400 && d.veg_type === 'veg');
+  }
+});
 });

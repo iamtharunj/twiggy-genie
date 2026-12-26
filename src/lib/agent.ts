@@ -14,6 +14,7 @@ import { db } from './db.ts';
 import { mcpServer } from './mcp.ts';
 import { models, reportFailure, type Model } from './models.ts';
 import { phrases, pickLang } from './phrases.ts';
+import { weather, type Weather } from './weather.ts';
 import { command, isNo, isYes, parseSearch, pickByName, shownInReply, statedRestrictions, type Shown } from './understand.ts';
 
 export type Pending = { confirmation_id: string; total: number; needs_second: boolean; asked_again?: boolean; bill: string };
@@ -33,18 +34,18 @@ type Meta = {
   quantity?: number; // "10 biryanis" said before a dish was picked
   swap?: { dish_id: string; quantity: number }; // waiting for a yes to empty the cart
   placed?: string; // the order this reply placed
-  tools?: Omit<ToolEvent, 'type'>[]; model?: string; tokens?: number;
+  notices?: string[]; tools?: Omit<ToolEvent, 'type'>[]; model?: string; tokens?: number;
 };
 type Result = { ok: boolean; result: any; code: string; message: string };
 
 const TWO_THOUSAND = '₹2,000';
 const CLAIMS_ORDERED = /\border (?:is |has been |was |is now )?(?:placed|confirmed)\b|\b(?:placed|confirmed) (?:your|the) order\b|order ho gaya|ऑर्डर हो गया/i;
 
-function systemPrompt(u: User, cart: Awaited<ReturnType<typeof viewCart>>, shown: Shown[] | undefined, past: string) {
+function systemPrompt(u: User, cart: Awaited<ReturnType<typeof viewCart>>, shown: Shown[] | undefined, past: string, sky: Weather | null) {
   const hour = new Date(Date.now() + 330 * 60_000).getUTCHours();
   const meal = hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 19 ? 'snack' : hour < 23 ? 'dinner' : 'late night';
   return `You are Genie, the ordering assistant of Twiggy, a food delivery app in India.
-User lives in ${u.city}. Diet: ${u.diet}. Allergens to avoid: ${u.allergens.join(', ') || 'none'}. Budget per order: ₹${u.budget}. It is ${meal} time in India.
+User lives in ${u.city}. Diet: ${u.diet}. Allergens to avoid: ${u.allergens.join(', ') || 'none'}. Budget per order: ₹${u.budget}. It is ${meal} time in India.${sky ? ` Weather in ${u.city}: ${sky.temp}°C${sky.raining ? ', raining' : ''}.` : ''}
 Cart now (server truth): ${cart.items.length ? `${cart.restaurant?.name}: ${cart.items.map((i) => `${i.quantity} x ${i.name} [${i.dish_id}] ₹${i.price}`).join('; ')}. Total ₹${cart.total}` : 'empty'}.
 ${shown?.length ? `Dishes on the user's screen: ${shown.map((d, i) => `${i + 1}. ${d.dish} from ${d.restaurant} [${d.id}] ₹${d.price}`).join('; ')}.` : ''}
 ${past ? `Recent orders: ${past}.` : ''}
@@ -71,9 +72,11 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
   await save('user', text);
 
   const trace: Meta['tools'] = [];
+  const notices: string[] = [];
+  const notice = (line: string) => { notices.push(line); send({ type: 'notice', text: line }); };
   /** Saves the reply first, then tells the screen it is complete. */
   const finish = async (reply: string, meta: Meta = {}, model = 'code', tokens = 0) => {
-    await save('assistant', reply, { ...meta, tools: trace, model, tokens });
+    await save('assistant', reply, { ...meta, notices, tools: trace, model, tokens });
     send({ type: 'done', model, tokens, pending: meta.pending, offer: meta.offer });
   };
   const answer = async (reply: string, meta: Meta = {}, model = 'code') => {
@@ -85,8 +88,8 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
   const said = statedRestrictions(text);
   const tightened = said.allergens.length || said.diet ? await tightenProfile(userId, said.allergens, said.diet) : null;
   if (tightened) {
-    send({ type: 'notice', text: say.saved([...tightened.added.map((a) => `no ${a.replace('_', ' ')}`), ...(tightened.diet ? [tightened.diet] : [])].join(', ')) });
-    if (tightened.removed.length) send({ type: 'notice', text: say.removed(tightened.removed.join(', ')) });
+    notice(say.saved([...tightened.added.map((a) => `no ${a.replace('_', ' ')}`), ...(tightened.diet ? [tightened.diet] : [])].join(', ')));
+    if (tightened.removed.length) notice(say.removed(tightened.removed.join(', ')));
   }
   if (said.unclear) return answer(say.whichAllergy);
 
@@ -139,7 +142,8 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
 
   /** Runs a short command. Returns false when it needs a model after all. */
   const quick = async (): Promise<boolean> => {
-    const named = last.shown && !last.pending && pickByName(last.shown, text);
+    // A full dish name is clear even while a bill is waiting; a bare number then could mean a quantity.
+    const named = last.shown && pickByName(last.shown, text);
     if (named) { await add(named.id, last.quantity ?? 1); return true; }
     const c = command(text);
     if (!c) return false;
@@ -192,6 +196,9 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
       ...(cuisine === 'Healthy' ? [{ ...anyCuisine, max_spice: 1 }] : []), // "something light" where no healthy kitchen is open
       ...(p.words.length > 1 ? [...p.words].reverse().map((query) => ({ ...anyPrice, query })) : [])];
     const seen = new Set<string>();
+    // Last resort: the kitchens that serve it are closed, or nobody here sells it, or it breaks the diet. Say so, then show what is open.
+    const { query: _q, cuisine: _c, ...anyDish } = p.args;
+    if (_q || _c) tries.push(anyDish);
     for (const args of tries) {
       if (seen.has(JSON.stringify(args))) continue;
       seen.add(JSON.stringify(args));
@@ -199,13 +206,14 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
       const list = r.ok ? toShown('search_restaurants', r.result) : [];
       // One dish from each restaurant gives three different choices, not three sizes of one dish.
       const best = list.filter((d, i) => list.findIndex((x) => x.restaurant === d.restaurant) === i).slice(0, 3);
-      if (best.length) return offer(best, args === p.args && !r.result.note ? say.found : say.closest, quantity, 'rules');
+      if (best.length) return offer(best, args === anyDish ? say.instead : args === p.args && !r.result.note ? say.found : say.closest, quantity, 'rules');
     }
     return answer(say.none, { quantity }, 'rules');
   };
 
   const ask = async () => {
-    const [u, cart, orders, { tools: listed }] = await Promise.all([getUser(userId), viewCart(userId), listOrders(userId, 3), client.listTools()]);
+    const u = await getUser(userId);
+    const [cart, orders, { tools: listed }, sky] = await Promise.all([viewCart(userId), listOrders(userId, 3), client.listTools(), weather(u.city)]);
     const past = orders.map((o) => `${o.items.map((i) => `${i.quantity} x ${i.name} [${i.dish_id}]`).join(' + ')} from ${o.restaurant}`).join(' | ');
     const messages: ModelMessage[] = [...history.map((m) => ({ role: m.role, content: m.content })), { role: 'user' as const, content: text }];
     const quantity = parseSearch(text).quantity;
@@ -240,7 +248,7 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
       let reply = '';
       try {
         const stream = streamText({
-          model: m.model, system: systemPrompt(u, cart, last.shown, past), messages: [...messages, ...done], tools: toolsFor(m.nullable),
+          model: m.model, system: systemPrompt(u, cart, last.shown, past, sky), messages: [...messages, ...done], tools: toolsFor(m.nullable),
           // After five rounds it must answer in words: a search that finds nothing used to loop to the limit.
           prepareStep: ({ stepNumber }) => (stepNumber >= 5 ? { toolChoice: 'none' as const } : undefined),
           stopWhen: stepCountIs(8), temperature: 0.2, onError: () => {},

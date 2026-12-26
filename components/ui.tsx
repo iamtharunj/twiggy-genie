@@ -7,6 +7,8 @@ export function Mark({ type }: { type: string }) {
   return <span className={`mark ${veg ? 'veg' : 'nonveg'}`} role="img" aria-label={label} title={label} />;
 }
 
+export const DietMark = ({ diet }: { diet: string }) => <><Mark type={diet === 'nonveg' ? 'nonveg' : diet === 'eggetarian' ? 'egg' : 'veg'} />{DIETS.find(([id]) => id === diet)?.[1]}</>;
+
 export type ProfileValues = { diet: string; city: string; budget: string; allergens: string[] };
 
 /** Diet, city, budget and allergens. Uncontrolled: read with readProfile on submit. */
@@ -16,11 +18,10 @@ export function ProfileFields({ value }: { value: ProfileValues }) {
       <fieldset>
         <legend>Diet</legend>
         <div className="choices">
-          {DIETS.map(([id, label]) => (
+          {DIETS.map(([id]) => (
             <label key={id} className="choice">
               <input type="radio" name="diet" value={id} defaultChecked={value.diet === id} />
-              <Mark type={id === 'nonveg' ? 'nonveg' : id === 'eggetarian' ? 'egg' : 'veg'} />
-              {label}
+              <DietMark diet={id} />
             </label>
           ))}
         </div>

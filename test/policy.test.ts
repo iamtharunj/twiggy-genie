@@ -91,6 +91,7 @@ test('a sentence is searchable without a model', () => {
   assert.equal(parseSearch('order 10 paneer biryanis for the office').quantity, 10);
   assert.equal(parseSearch('two masala dosas please').quantity, 2);
   assert.equal(parseSearch('chicken biryani under 30 minutes').quantity, undefined);
+  assert.deepEqual(args('order from Spice House 7, whatever they recommend'), { query: 'Spice House 7' });
   assert.ok(parseSearch('something nice').empty);
   assert.ok(!parseSearch('jain food, gluten free').empty);
 });
@@ -100,5 +101,5 @@ test('money messages follow the language of the talk', () => {
   assert.equal(langOf('आज जैन थाली'), 'hi');
   assert.equal(langOf('இட்லி வேண்டும்'), 'ta');
   assert.equal(langOf('yes'), null);
-  for (const l of ['en', 'hinglish', 'hi', 'ta'] as const) assert.match(phrases(l).askYes(1234), /1234/);
+  for (const l of ['en', 'hinglish', 'hi', 'ta'] as const) assert.match(phrases(l).askYes(1234), /₹1,234/);
 });

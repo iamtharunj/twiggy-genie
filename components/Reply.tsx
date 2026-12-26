@@ -1,15 +1,18 @@
 import { Fragment, type ReactNode } from 'react';
-import { rupee, type Bill, type Line, type ToolEvent } from './api';
+import { rupee, type Bill, type Line, type Offer, type ToolEvent } from './api';
+import { foodOf } from './scene/kinds';
 import { Mark } from './ui';
 
 const inline = (s: string): ReactNode => s.split(/(\*\*.+?\*\*|\*[^*\n]+\*)/g).map((part, i) =>
   i % 2 === 0 ? <Fragment key={i}>{part}</Fragment> : part.startsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : <em key={i}>{part.slice(1, -1)}</em>);
 
-/** The little markdown models write: bold, headings, bullet and numbered lists. Text stays text. */
-export function Markdown({ text }: { text: string }) {
+/** The little markdown models write: bold, headings, bullet and numbered lists. Text stays text.
+ *  Numbered lines about the dishes in `hide` are left out, because those are drawn as cards. */
+export function Markdown({ text, hide = [] }: { text: string; hide?: string[] }) {
   const blocks: { list: 'ul' | 'ol' | null; start: number; lines: string[] }[] = [];
   for (const raw of text.split('\n')) {
     const item = /^\s*(?:([-*•])|(\d+)[.)])\s+(.*)$/.exec(raw);
+    if (item?.[2] && hide.some((d) => raw.includes(d.replace(/ \(.*/, '')))) continue;
     const list = item ? (item[1] ? 'ul' : 'ol') : null;
     const line = item ? item[3] : raw.replace(/^#{1,6}\s+/, '');
     if (!line.trim()) { blocks.push({ list: null, start: 1, lines: [] }); continue; }
@@ -59,15 +62,41 @@ export function Trace({ tools }: { tools: ToolEvent[] }) {
   );
 }
 
+/** Dishes from the search result, numbered so "the second one" is clear. */
+export function DishCards({ offer, disabled, onPick }: { offer: Offer[]; disabled: boolean; onPick: (d: Offer) => void }) {
+  return (
+    <ol className="dishes" aria-label="Dishes to choose from">
+      {offer.map((d, i) => (
+        <li key={d.id}>
+          <button type="button" disabled={disabled} onClick={() => onPick(d)}>
+            <span className="num">{i + 1}</span>
+            <img src={`/food/${foodOf(d.dish)}.webp`} alt="" width={112} height={112} />
+            <span className="name">{d.veg_type && <Mark type={d.veg_type} />} {d.dish}</span>
+            <span className="hint">{d.restaurant}</span>
+            <span className="facts">
+              <b>{rupee(d.price)}</b>
+              {d.minutes != null && <span>{d.minutes} min</span>}
+              {d.rating != null && <span aria-label={`Rated ${d.rating} out of 5`}>★ {d.rating}</span>}
+              {!!d.spice && d.spice >= 3 && <span>Spicy</span>}
+            </span>
+            {!!d.allergens?.length && <span className="hint">Contains {d.allergens.join(', ').replace(/_/g, ' ')}</span>}
+            <span className="add">Add</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Drawn from the preview_order result, never from what the model wrote. */
-export function BillCard({ bill, veg, children }: { bill: Bill; veg: (id: string) => string | undefined; children?: ReactNode }) {
+export function BillCard({ bill, children }: { bill: Bill; children?: ReactNode }) {
   return (
     <section className="bill" aria-label={`Bill from ${bill.restaurant?.name}`}>
       <h3>{bill.restaurant?.name}</h3>
       <ul>
         {bill.items.map((i) => (
           <li key={i.dish_id}>
-            <span>{(i.veg_type ?? veg(i.dish_id)) && <Mark type={(i.veg_type ?? veg(i.dish_id)) as 'veg'} />} {i.quantity} × {i.name}</span>
+            <span>{i.veg_type && <Mark type={i.veg_type} />} {i.quantity} × {i.name}</span>
             <span>{rupee(i.line_total)}</span>
           </li>
         ))}

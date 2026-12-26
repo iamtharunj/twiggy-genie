@@ -25,7 +25,7 @@ export const STATUSES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 
 export type Status = (typeof STATUSES)[number] | 'CANCELLED';
 
 export const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'] as const;
-const CITY_CENTRE: Record<string, { lat: number; lng: number }> = {
+export const CITY_CENTRE: Record<string, { lat: number; lng: number }> = {
   Bengaluru: { lat: 12.968, lng: 77.587 }, Mumbai: { lat: 19.059, lng: 72.878 }, Delhi: { lat: 28.622, lng: 77.215 },
   Hyderabad: { lat: 17.389, lng: 78.48 }, Chennai: { lat: 13.069, lng: 80.275 }, Pune: { lat: 18.512, lng: 73.874 },
 };

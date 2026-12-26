@@ -100,7 +100,10 @@ export function parseSearch(text: string): ParsedSearch {
   words = words.filter((w) => !words.some((x) => x !== w && x.includes(w)));
   if (words.length) args.query = words.join(' ');
   else {
-    const cuisine = CUISINES.find(([re]) => re.test(t))?.[1];
+    // "order from Spice House 7": the search also matches restaurant names.
+    const place = /\b(?:from|at)\s+((?:[A-Z][\w'&]*\s+)*[A-Z][\w'&]*(?:\s+\d{1,4})?)/.exec(text)?.[1];
+    if (place) args.query = place;
+    const cuisine = !place && CUISINES.find(([re]) => re.test(t))?.[1];
     if (cuisine) args.cuisine = cuisine;
   }
   const price = (/(?:under|below|within|less than|up ?to|max(?:imum)?|₹|rs\.?|inr)\s*₹?\s*(\d{2,5})(?!\s*(?:min|मिनट|நிமி))/.exec(t) ?? /(\d{2,5})\s*(?:ke andar|ke under|se kam|tak\b|rupees|rupaye|rs\b|के अंदर|से कम|तक|रुपये|ரூபாய்|க்குள்)/.exec(t))?.[1];

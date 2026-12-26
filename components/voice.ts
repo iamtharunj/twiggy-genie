@@ -1,12 +1,16 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
+export const VOICES = [['en-IN', 'EN'], ['hi-IN', 'हि'], ['ta-IN', 'த']] as const;
+
 /** Browser speech in and out. Each control shows only where the browser has it. */
 export function useVoice(onHeard: (text: string) => void) {
   const [can, setCan] = useState({ listen: false, speak: false });
   const [listening, setListening] = useState(false);
   const [speaker, setSpeaker] = useState(false);
   const [problem, setProblem] = useState('');
+  const [lang, choose] = useState('en-IN');
+  const setLang = (l: string) => { localStorage.setItem('voice', l); choose(l); };
   const rec = useRef<any>(null);
   const heard = useRef(onHeard);
   heard.current = onHeard;
@@ -15,6 +19,7 @@ export function useVoice(onHeard: (text: string) => void) {
     const w = window as any;
     setCan({ listen: !!(w.SpeechRecognition ?? w.webkitSpeechRecognition), speak: 'speechSynthesis' in w });
     setSpeaker(localStorage.getItem('speaker') === 'on');
+    choose(localStorage.getItem('voice') ?? 'en-IN');
     w.speechSynthesis?.getVoices(); // voices load lazily
     return () => { rec.current?.abort(); w.speechSynthesis?.cancel(); };
   }, []);
@@ -24,7 +29,7 @@ export function useVoice(onHeard: (text: string) => void) {
     const w = window as any;
     window.speechSynthesis?.cancel(); // do not transcribe our own voice
     const r = new (w.SpeechRecognition ?? w.webkitSpeechRecognition)();
-    r.lang = 'en-IN';
+    r.lang = lang;
     r.onresult = (e: any) => heard.current(e.results[0][0].transcript);
     r.onerror = (e: any) => setProblem(e.error === 'not-allowed' ? 'Microphone access is blocked. Allow it in your browser settings.' : e.error === 'no-speech' ? 'I did not hear anything. Tap the mic and try again.' : e.error === 'aborted' ? '' : 'Voice input failed. You can type instead.');
     r.onend = () => setListening(false);
@@ -50,5 +55,5 @@ export function useVoice(onHeard: (text: string) => void) {
     setSpeaker(!speaker);
   };
 
-  return { can, listening, listen, speaker, toggleSpeaker, say, problem };
+  return { can, listening, listen, lang, setLang, speaker, toggleSpeaker, say, problem };
 }
