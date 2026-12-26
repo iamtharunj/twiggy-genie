@@ -62,7 +62,7 @@ code, pre { display: block; margin: 0; padding: 10px; background: var(--steel); 
 /* the space the 3D scene stands in; the still picture shows until (or unless) 3D runs */
 .stage { background: url(/genie.webp) center bottom / contain no-repeat; }
 .live .stage { background: none; }
-.spot { flex: none; width: 112px; height: 52px; background: url(/genie.webp) center bottom / 180% auto no-repeat; }
+.spot { flex: none; width: 112px; height: 52px; background: url(/genie.webp) center bottom / 148% auto no-repeat; }
 .live .spot { background: none; }
 
 /* forms */

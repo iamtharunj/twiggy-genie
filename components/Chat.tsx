@@ -59,10 +59,12 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
   }, []);
 
   const opened = useRef(false);
+  const history = useRef<Promise<boolean>>(null);
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
-    void load().then((ok) => { if (ok && first) void send(first); });
+    history.current = load();
+    void history.current.then((ok) => { if (ok && first) void send(first); });
     api<{ weather: Weather }>('weather').then((w) => setSky(w.weather), () => {});
   });
 
@@ -106,6 +108,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
     setText('');
     setAnnounce('');
     stage('busy');
+    await history.current; // a message typed before the past ones arrived must not be overwritten by them
     let reply: Msg = { role: 'assistant', content: '', tools: [], notices: [] };
     let sent = false;
     const paint = () => setMsgs((all) => { const shown = { ...reply }; const at = (all ?? []).findLastIndex((m) => m.role === 'assistant'); return (all ?? []).map((m, i) => (i === at ? shown : m)); });

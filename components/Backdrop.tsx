@@ -5,10 +5,11 @@ import type { createStage, StageEvent } from './scene/stage';
 /** Tells the background what is happening. Does nothing while the 3D scene is not running. */
 export const stage = (type: StageEvent['type'], food?: string) => window.dispatchEvent(new CustomEvent('stage', { detail: { type, food } }));
 
-/** Phones that would pay for 3D in data, battery or patience keep the still picture (4% the size). */
+/** Phones that would pay for 3D in data, battery or patience keep the still picture. "3g" is not one of them:
+ *  browsers say it of any link slower than 270 ms, and the scene is 147 KB, fetched after the page is usable. */
 function wants3d() {
   const n = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
-  return !matchMedia('(prefers-reduced-motion: reduce)').matches && !n.connection?.saveData && !/2g|3g/.test(n.connection?.effectiveType ?? '') && (n.deviceMemory ?? 8) >= 4;
+  return !matchMedia('(prefers-reduced-motion: reduce)').matches && !n.connection?.saveData && !/2g/.test(n.connection?.effectiveType ?? '') && (n.deviceMemory ?? 8) >= 4;
 }
 
 export function Backdrop() {
