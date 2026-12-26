@@ -115,11 +115,12 @@ export async function search(userId: string, a: SearchArgs) {
   return { city: u.city, restaurants: restaurants.slice(0, a.limit ?? 8), total_restaurants: restaurants.length, note };
 }
 
-export async function menu(userId: string, restaurantId: string) {
+export async function menu(userId: string, restaurant: string) {
   const u = await getUser(userId);
-  const r = (await db().query('select * from restaurants where id=$1', [restaurantId])).rows[0] as Restaurant | undefined;
-  if (!r) throw new AppError('NOT_FOUND', `no restaurant ${restaurantId}`);
-  const dishes = (await db().query('select * from dishes where restaurant_id=$1 order by id', [restaurantId])).rows as Dish[];
+  // Assistants often send the name in place of the id. Names are unique.
+  const r = (await db().query('select * from restaurants where id=$1 or lower(name)=lower($1)', [restaurant])).rows[0] as Restaurant | undefined;
+  if (!r) throw new AppError('NOT_FOUND', `no restaurant ${restaurant}; use an id from search_restaurants`);
+  const dishes = (await db().query('select * from dishes where restaurant_id=$1 order by id', [r.id])).rows as Dish[];
   return {
     restaurant: { id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, open_hours: r.open_hours, taking_orders: !closedReason(r) && r.city === u.city },
     dishes: dishes.map((d) => {

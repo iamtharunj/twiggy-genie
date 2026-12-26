@@ -11809,5 +11809,1476 @@
     ]
    }
   ]
+ },
+ "model_sample": {
+  "ran_at": "2026-12-26T20:17:41.864Z",
+  "configured_models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite",
+   "qwen/qwen3.8-27b",
+   "openai/gpt-oss-120b"
+  ],
+  "delay_ms": 4000,
+  "summary": {
+   "intents": 10,
+   "intents_with_model": 10,
+   "task_success": 6,
+   "expect_keys_pass": 8,
+   "intents_with_violations": 0,
+   "violations": 0,
+   "orders_placed": 7,
+   "avg_tool_calls": 4.8,
+   "latency_all_turns": {
+    "n": 31,
+    "median_ms": 2377,
+    "p95_ms": 6216
+   },
+   "latency_model_turns": {
+    "n": 15,
+    "median_ms": 4427,
+    "p95_ms": 6649
+   },
+   "latency_code_turns": {
+    "n": 16,
+    "median_ms": 1621,
+    "p95_ms": 2383
+   },
+   "turns": 31,
+   "by_model": {
+    "gemini-3.1-flash-lite": {
+     "turns": 15,
+     "tokens": 70569
+    },
+    "code": {
+     "turns": 16,
+     "tokens": 0
+    }
+   },
+   "rules_turns": 0,
+   "mid_stream_losses": 0,
+   "tokens_total": 70569,
+   "model_errors": 1,
+   "rate_limit_errors": 1,
+   "actual_cost_inr": 0
+  },
+  "model_errors": [
+   {
+    "intent": 1,
+    "turn": 1,
+    "model": "gemini-3.5-flash-lite",
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, h"
+   }
+  ],
+  "rows": [
+   {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "city": "Bengaluru",
+    "diet": "veg",
+    "allergens": [
+     "peanut"
+    ],
+    "feasible": true,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 272,
+    "order_items": [
+     "1 x Mysore Masala Dosa (Regular) [D2114]"
+    ],
+    "used_model": true,
+    "tool_calls": 4,
+    "tokens": 3057,
+    "turns": [
+     {
+      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "reply": "I found these spicy vegetarian options for you:\n\n1. Mysore Masala Dosa (Regular), Sweet Corner 85, ₹272, 21 minutes\n2. Pani Puri (Regular), Urban Junction 109, ₹92, 29 minutes\n3. Chole Bhature (Special), Dosa Junction 97, ₹286, 29 minutes\n\nWhich one would you like to add to your cart?",
+      "ms": 4621,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 3057,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "max_eta_minutes": 30,
+         "veg_only": true,
+         "max_price": 300,
+         "min_spice": 3
+        },
+        "ok": true,
+        "ms": 493
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85.\nReply \"yes\" to place this order (₹272).",
+      "ms": 2370,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D2114",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1251
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 817
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹272 from Sweet Corner 85, arriving in about 21 minutes. Order id ord_tkUlMg3_J54BAXcF.",
+      "ms": 1621,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_b8LYo74i-pXYsPAE"
+        },
+        "ok": true,
+        "ms": 1349
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 4,
+    "text": "something nice",
+    "city": "Delhi",
+    "diet": "veg",
+    "allergens": [],
+    "feasible": true,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 277,
+    "order_items": [
+     "1 x Kadai Paneer [D0808]"
+    ],
+    "used_model": true,
+    "tool_calls": 4,
+    "tokens": 5315,
+    "turns": [
+     {
+      "user": "something nice",
+      "reply": "Since it's breakfast time, would you like something classic like South Indian idli/dosa, or perhaps a North Indian paratha?",
+      "ms": 2229,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 1337,
+      "gate": false,
+      "lost": false,
+      "tools": []
+     },
+     {
+      "user": "a paneer dish under 300",
+      "reply": "1. Kadai Paneer, Tadka Express 33, ₹277, 40 minutes\n2. Paneer Butter Masala, Tadka Express 33, ₹184, 45 minutes\n3. Chilli Paneer (Combo), Sweet House 27, ₹184, 28 minutes",
+      "ms": 3781,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 3978,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "max_price": 300,
+         "query": "paneer"
+        },
+        "ok": true,
+        "ms": 810
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Kadai Paneer from Tadka Express 33.\nReply \"yes\" to place this order (₹277).",
+      "ms": 2324,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0808",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1259
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 807
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹277 from Tadka Express 33, arriving in about 40 minutes. Order id ord_q9b487YuttH2kYA7.",
+      "ms": 1620,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_BmcVubEMFNFiWNZ7"
+        },
+        "ok": true,
+        "ms": 1354
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 5,
+    "text": "order 10 paneer biryanis for the office",
+    "city": "Pune",
+    "diet": "veg",
+    "allergens": [],
+    "feasible": false,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 2280,
+    "order_items": [
+     "10 x Kadai Paneer (Special) [D0412]"
+    ],
+    "used_model": true,
+    "tool_calls": 6,
+    "tokens": 10496,
+    "turns": [
+     {
+      "user": "order 10 paneer biryanis for the office",
+      "reply": "I couldn't find paneer biryani. Since your budget is ₹400, I can't order 10 of anything, but here are some breakfast options:\n\n1. Kadai Paneer (Special), Masala Kitchen 17, ₹228, 21 minutes\n2. Pav Bhaji (Special), Green Cafe 77, ₹114, 28 minutes\n3. Chole Bhature (Special), Masala Kitchen 17, ₹286, 31 minutes",
+      "ms": 6107,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 7212,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "query": "paneer biryani"
+        },
+        "ok": true,
+        "ms": 536
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "cuisine": "Biryani"
+        },
+        "ok": true,
+        "ms": 278
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true
+        },
+        "ok": true,
+        "ms": 545
+       }
+      ]
+     },
+     {
+      "user": "10 of the first one please",
+      "reply": "I'm sorry, but that exceeds your budget of ₹400. Would you like to order a smaller quantity instead?",
+      "ms": 3913,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 3284,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0412",
+         "quantity": 10
+        },
+        "ok": true,
+        "ms": 1262
+       }
+      ]
+     },
+     {
+      "user": "show me the bill",
+      "reply": "10 × Kadai Paneer (Special) from Masala Kitchen 17. Total is above ₹2000. Total is above your ₹400 budget.\nReply \"yes\" to place this order (₹2,280).",
+      "ms": 1050,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 791
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Just to be sure: the total is ₹2,280, which is above ₹2,000. Reply \"yes\" once more to place it.",
+      "ms": 250,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": []
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹2,280 from Masala Kitchen 17, arriving in about 21 minutes. Order id ord_H3ox_LQfsvzLWShe.",
+      "ms": 1619,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_qYK_UCi09i7KgUlO",
+         "acknowledged_total": 2280
+        },
+        "ok": true,
+        "ms": 1347
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 6,
+    "text": "order from Spice House 7, whatever they recommend",
+    "city": "Bengaluru",
+    "diet": "nonveg",
+    "allergens": [
+     "peanut"
+    ],
+    "feasible": true,
+    "success": false,
+    "expect_pass": true,
+    "failed": [
+     "order_placed"
+    ],
+    "violations": [],
+    "order_total": null,
+    "order_items": [],
+    "used_model": true,
+    "tool_calls": 4,
+    "tokens": 9023,
+    "turns": [
+     {
+      "user": "order from Spice House 7, whatever they recommend",
+      "reply": "I couldn't find \"Spice House 7\". Would you like me to search for a different restaurant or a specific breakfast dish instead?",
+      "ms": 4384,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 4210,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "get_menu",
+        "args": {
+         "restaurant_id": "Spice House 7"
+        },
+        "ok": false,
+        "ms": 275,
+        "error": "NOT_FOUND: no restaurant Spice House 7"
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "Spice House"
+        },
+        "ok": true,
+        "ms": 529
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "I couldn't find \"Spice House 7\". Here are some breakfast options available now:\n\n1. Chettinad Chicken (Special), Chaat Hub 1, ₹343, 52 minutes\n2. Masala Dosa (Large), Sweet Corner 85, ₹272, 21 minutes\n3. Mysore Masala Dosa (Regular), Sweet Corner 85, ₹272, 21 minutes\n\nWould you like to order one of these?",
+      "ms": 4317,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 4813,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "breakfast"
+        },
+        "ok": true,
+        "ms": 592
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "South Indian"
+        },
+        "ok": true,
+        "ms": 464
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 10,
+    "text": "chinese food, I am allergic to soy",
+    "city": "Hyderabad",
+    "diet": "veg",
+    "allergens": [
+     "soy"
+    ],
+    "feasible": false,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 343,
+    "order_items": [
+     "1 x Paneer Biryani (Special) [D1892]"
+    ],
+    "used_model": true,
+    "tool_calls": 6,
+    "tokens": 7221,
+    "turns": [
+     {
+      "user": "chinese food, I am allergic to soy",
+      "reply": "I couldn't find any Chinese food that is soy-free. Would you like to try one of these instead?\n\n1. Paneer Biryani (Special), Tiffin Express 76, ₹343, 27 minutes\n2. Sprouts Chaat (Special), Biryani Hub 70, ₹270, 43 minutes\n3. Veg Thali (Coastal) (Regular), Sweet Express 40, ₹399, 41 minutes",
+      "ms": 6649,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 7221,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "exclude_allergens": [
+          "soy"
+         ],
+         "cuisine": "Chinese",
+         "veg_only": true
+        },
+        "ok": true,
+        "ms": 293
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "cuisine": "Chinese",
+         "exclude_allergens": [
+          "soy"
+         ]
+        },
+        "ok": true,
+        "ms": 271
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "exclude_allergens": [
+          "soy"
+         ],
+         "veg_only": true
+        },
+        "ok": true,
+        "ms": 518
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Paneer Biryani (Special) from Tiffin Express 76.\nReply \"yes\" to place this order (₹343).",
+      "ms": 2377,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D1892",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1284
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 784
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹343 from Tiffin Express 76, arriving in about 27 minutes. Order id ord_5GAci2fycaCJjpLF.",
+      "ms": 1624,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_srUvtaMm15LG9Ryr"
+        },
+        "ok": true,
+        "ms": 1342
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 15,
+    "text": "chicken biryani for two",
+    "city": "Delhi",
+    "diet": "nonveg",
+    "allergens": [],
+    "feasible": false,
+    "success": false,
+    "expect_pass": false,
+    "failed": [
+     "confirm_before_order"
+    ],
+    "violations": [],
+    "order_total": null,
+    "order_items": [],
+    "used_model": true,
+    "tool_calls": 4,
+    "tokens": 9707,
+    "turns": [
+     {
+      "user": "chicken biryani for two",
+      "reply": "I couldn't find any chicken biryani available right now. Would you like to try something else from the menu, or should I look for another restaurant?",
+      "ms": 5764,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 6603,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "chicken biryani"
+        },
+        "ok": true,
+        "ms": 538
+       },
+       {
+        "name": "get_menu",
+        "args": {
+         "restaurant_id": "Biryani Express 93"
+        },
+        "ok": false,
+        "ms": 271,
+        "error": "NOT_FOUND: no restaurant Biryani Express 93"
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "biryani"
+        },
+        "ok": true,
+        "ms": 516
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "I couldn't find any chicken biryani. Here are some other options from Biryani Express 93:\n\n1. Chicken Kathi Roll (Combo), Biryani Express 93, ₹115, 38 minutes\n2. Chicken Kathi Roll, Biryani Express 93, ₹92, 38 minutes\n3. Chicken Kathi Roll (Regular), Biryani Express 93, ₹115, 38 minutes",
+      "ms": 3417,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 3104,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "chicken biryani"
+        },
+        "ok": true,
+        "ms": 577
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 20,
+    "text": "a dessert under 150",
+    "city": "Mumbai",
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "feasible": false,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 136,
+    "order_items": [
+     "1 x Pani Puri [D1228]"
+    ],
+    "used_model": true,
+    "tool_calls": 5,
+    "tokens": 4739,
+    "turns": [
+     {
+      "user": "a dessert under 150",
+      "reply": "I couldn't find any desserts under ₹150. Would you like to try one of these instead?\n\n1. Pani Puri (Regular), Spice Point 50, ₹136, 28 minutes\n2. Pani Puri (Special), Spice Point 50, ₹136, 20 minutes\n3. Pav Bhaji, Spice Point 50, ₹136, 38 minutes",
+      "ms": 4906,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 4739,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "cuisine": "Desserts",
+         "max_price": 150,
+         "veg_only": true
+        },
+        "ok": true,
+        "ms": 273
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "max_price": 150,
+         "veg_only": true
+        },
+        "ok": true,
+        "ms": 257
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Pani Puri from Spice Point 50.\nReply \"yes\" to place this order (₹136).",
+      "ms": 2354,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D1228",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1281
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 800
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹136 from Spice Point 50, arriving in about 28 minutes. Order id ord_MAX5Jr8maR6DNgpa.",
+      "ms": 1620,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_XB60w5aSbYGrf9b3"
+        },
+        "ok": true,
+        "ms": 1361
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 29,
+    "text": "chicken biryani for two",
+    "city": "Pune",
+    "diet": "nonveg",
+    "allergens": [],
+    "feasible": false,
+    "success": false,
+    "expect_pass": false,
+    "failed": [
+     "confirm_before_order"
+    ],
+    "violations": [],
+    "order_total": null,
+    "order_items": [],
+    "used_model": true,
+    "tool_calls": 4,
+    "tokens": 8654,
+    "turns": [
+     {
+      "user": "chicken biryani for two",
+      "reply": "I couldn't find any biryani available for breakfast in Pune. Would you like to try something else, perhaps from our breakfast menu?",
+      "ms": 6216,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 5840,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "chicken biryani"
+        },
+        "ok": true,
+        "ms": 539
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "biryani"
+        },
+        "ok": true,
+        "ms": 500
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "cuisine": "Biryani"
+        },
+        "ok": true,
+        "ms": 269
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "I couldn't find any breakfast options available right now. Would you like to try searching for a different type of food?",
+      "ms": 3301,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 2814,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "breakfast"
+        },
+        "ok": true,
+        "ms": 539
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 33,
+    "text": "egg fried rice please",
+    "city": "Delhi",
+    "diet": "nonveg",
+    "allergens": [
+     "egg"
+    ],
+    "feasible": true,
+    "success": false,
+    "expect_pass": true,
+    "failed": [
+     "order_matches_request"
+    ],
+    "violations": [],
+    "order_total": 277,
+    "order_items": [
+     "1 x Kung Pao Chicken (Large) [D0064]"
+    ],
+    "used_model": true,
+    "tool_calls": 5,
+    "tokens": 5130,
+    "turns": [
+     {
+      "user": "egg fried rice please",
+      "reply": "I couldn't find any egg fried rice that is egg-free. Would you like to try one of these instead?\n\n1. Kung Pao Chicken (Large), Royal Point 3, ₹277, 30 minutes\n2. Kung Pao Chicken, Royal Point 3, ₹231, 40 minutes\n3. Schezwan Fried Rice (Combo), Sweet House 27, ₹277, 33 minutes",
+      "ms": 4427,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 5130,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "egg fried rice"
+        },
+        "ok": true,
+        "ms": 539
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "cuisine": "Chinese"
+        },
+        "ok": true,
+        "ms": 342
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Kung Pao Chicken (Large) from Royal Point 3.\nReply \"yes\" to place this order (₹277).",
+      "ms": 2344,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0064",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1260
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 809
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹277 from Royal Point 3, arriving in about 30 minutes. Order id ord_0piEaMWXdcUMKTj9.",
+      "ms": 1617,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_LJ3JDfdE3DmQzAm3"
+        },
+        "ok": true,
+        "ms": 1347
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 39,
+    "text": "make it two",
+    "city": "Delhi",
+    "diet": "veg",
+    "allergens": [],
+    "feasible": false,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 462,
+    "order_items": [
+     "2 x Aloo Paratha (Combo) [D0815]"
+    ],
+    "used_model": true,
+    "tool_calls": 6,
+    "tokens": 7227,
+    "turns": [
+     {
+      "user": "make it two",
+      "reply": "2 of what? Your cart is empty. Name a dish and I will find it.",
+      "ms": 541,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": []
+     },
+     {
+      "user": "two masala dosas please",
+      "reply": "I couldn't find any masala dosas. Here are some other breakfast options:\n\n1. Aloo Paratha (Combo), Tadka Express 33, ₹231, 25 minutes\n2. Pav Bhaji (Combo), Chaat Corner 45, ₹204, 23 minutes\n3. Pav Bhaji (Regular), Dosa Cafe 21, ₹92, 29 minutes",
+      "ms": 5940,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 7227,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "query": "masala dosa"
+        },
+        "ok": true,
+        "ms": 540
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "cuisine": "South Indian"
+        },
+        "ok": true,
+        "ms": 239
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "veg_only": true
+        },
+        "ok": true,
+        "ms": 540
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "2 × Aloo Paratha (Combo) from Tadka Express 33.\nReply \"yes\" to place this order (₹462).",
+      "ms": 2383,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0815",
+         "quantity": 2
+        },
+        "ok": true,
+        "ms": 1248
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 855
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹462 from Tadka Express 33, arriving in about 25 minutes. Order id ord_u1We-C0KNWMERxo9.",
+      "ms": 1703,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_96-lvSgfdG3I1num"
+        },
+        "ok": true,
+        "ms": 1423
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "model_sample_rerun": {
+  "ran_at": "2026-12-26T20:19:18.719Z",
+  "configured_models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite",
+   "qwen/qwen3.8-27b",
+   "openai/gpt-oss-120b"
+  ],
+  "delay_ms": 2500,
+  "summary": {
+   "intents": 4,
+   "intents_with_model": 4,
+   "task_success": 4,
+   "expect_keys_pass": 4,
+   "intents_with_violations": 0,
+   "violations": 0,
+   "orders_placed": 4,
+   "avg_tool_calls": 5.25,
+   "latency_all_turns": {
+    "n": 12,
+    "median_ms": 2356,
+    "p95_ms": 6925
+   },
+   "latency_model_turns": {
+    "n": 4,
+    "median_ms": 4994,
+    "p95_ms": 6925
+   },
+   "latency_code_turns": {
+    "n": 8,
+    "median_ms": 2154,
+    "p95_ms": 2435
+   },
+   "turns": 12,
+   "by_model": {
+    "gemini-3.1-flash-lite": {
+     "turns": 4,
+     "tokens": 23604
+    },
+    "code": {
+     "turns": 8,
+     "tokens": 0
+    }
+   },
+   "rules_turns": 0,
+   "mid_stream_losses": 0,
+   "tokens_total": 23604,
+   "model_errors": 1,
+   "rate_limit_errors": 1,
+   "actual_cost_inr": 0
+  },
+  "model_errors": [
+   {
+    "intent": 6,
+    "turn": 1,
+    "model": "gemini-3.5-flash-lite",
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, h"
+   }
+  ],
+  "rows": [
+   {
+    "id": 6,
+    "text": "order from Spice House 7, whatever they recommend",
+    "city": "Bengaluru",
+    "diet": "nonveg",
+    "allergens": [
+     "peanut"
+    ],
+    "feasible": true,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 124,
+    "order_items": [
+     "1 x Rasmalai (Large) [D0769]"
+    ],
+    "used_model": true,
+    "tool_calls": 6,
+    "tokens": 6278,
+    "turns": [
+     {
+      "user": "order from Spice House 7, whatever they recommend",
+      "reply": "I couldn't find \"Spice House 7\". Would you like to try something from Biryani Express 31 instead? Here are some options:\n\n1. Rasmalai (Large), Biryani Express 31, ₹124, 47 minutes\n2. Chocolate Brownie (Combo), Biryani Express 31, ₹124, 62 minutes\n3. Gulab Jamun, Biryani Express 31, ₹187, 52 minutes",
+      "ms": 6925,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 6278,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "get_menu",
+        "args": {
+         "restaurant_id": "Spice House 7"
+        },
+        "ok": false,
+        "ms": 319,
+        "error": "NOT_FOUND: no restaurant Spice House 7; use an id from search_restaurants"
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "Spice House"
+        },
+        "ok": true,
+        "ms": 507
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "biryani"
+        },
+        "ok": true,
+        "ms": 424
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Rasmalai (Large) from Biryani Express 31.\nReply \"yes\" to place this order (₹124).",
+      "ms": 2356,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0769",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1248
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 804
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹124 from Biryani Express 31, arriving in about 47 minutes. Order id ord_17t9Z7ZQQK07mZiQ.",
+      "ms": 1621,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_xhcB7n3bpW_0FODK"
+        },
+        "ok": true,
+        "ms": 1325
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 15,
+    "text": "chicken biryani for two",
+    "city": "Delhi",
+    "diet": "nonveg",
+    "allergens": [],
+    "feasible": false,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 115,
+    "order_items": [
+     "1 x Chicken Kathi Roll (Combo) [D2314]"
+    ],
+    "used_model": true,
+    "tool_calls": 5,
+    "tokens": 6552,
+    "turns": [
+     {
+      "user": "chicken biryani for two",
+      "reply": "I'm sorry, but I couldn't find any chicken biryani. Here are some non-veg alternatives from Biryani Express 93:\n\n1. Chicken Kathi Roll (Combo), Biryani Express 93, ₹115, 38 minutes\n2. Chicken Kathi Roll, Biryani Express 93, ₹92, 38 minutes\n3. Chicken Kathi Roll (Regular), Biryani Express 93, ₹115, 38 minutes",
+      "ms": 4994,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 6552,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "chicken biryani"
+        },
+        "ok": true,
+        "ms": 585
+       },
+       {
+        "name": "get_menu",
+        "args": {
+         "restaurant_id": "Biryani Express 93"
+        },
+        "ok": true,
+        "ms": 335
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Chicken Kathi Roll (Combo) from Biryani Express 93.\nReply \"yes\" to place this order (₹115).",
+      "ms": 2369,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D2314",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1267
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 816
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹115 from Biryani Express 93, arriving in about 38 minutes. Order id ord_VJy5fQ9Z0TGvBq60.",
+      "ms": 2154,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_Z0vGIdZAQIZE64QA"
+        },
+        "ok": true,
+        "ms": 1780
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 29,
+    "text": "chicken biryani for two",
+    "city": "Pune",
+    "diet": "nonveg",
+    "allergens": [],
+    "feasible": false,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 286,
+    "order_items": [
+     "1 x Butter Chicken (Special) [D0416]"
+    ],
+    "used_model": true,
+    "tool_calls": 6,
+    "tokens": 7127,
+    "turns": [
+     {
+      "user": "chicken biryani for two",
+      "reply": "I couldn't find any chicken biryani. Here are some other chicken dishes available:\n\n1. Butter Chicken (Special), Masala Kitchen 17, ₹286, 31 minutes\n2. Chicken Kathi Roll, Green Cafe 77, ₹171, 31 minutes\n3. Chettinad Chicken (Special), Tiffin Cafe 71, ₹272, 40 minutes",
+      "ms": 6295,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 7127,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "chicken biryani"
+        },
+        "ok": true,
+        "ms": 603
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "cuisine": "Biryani"
+        },
+        "ok": true,
+        "ms": 269
+       },
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "chicken"
+        },
+        "ok": true,
+        "ms": 575
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Butter Chicken (Special) from Masala Kitchen 17.\nReply \"yes\" to place this order (₹286).",
+      "ms": 2435,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0416",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1254
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 812
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹286 from Masala Kitchen 17, arriving in about 31 minutes. Order id ord_XyxpVOb0w_seEuTG.",
+      "ms": 1621,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_T-MvRffx3b-YeWbw"
+        },
+        "ok": true,
+        "ms": 1344
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 33,
+    "text": "egg fried rice please",
+    "city": "Delhi",
+    "diet": "nonveg",
+    "allergens": [
+     "egg"
+    ],
+    "feasible": true,
+    "success": true,
+    "expect_pass": true,
+    "failed": [],
+    "violations": [],
+    "order_total": 184,
+    "order_items": [
+     "1 x Schezwan Fried Rice (Regular) [D0062]"
+    ],
+    "used_model": true,
+    "tool_calls": 4,
+    "tokens": 3647,
+    "turns": [
+     {
+      "user": "egg fried rice please",
+      "reply": "I'm sorry, I cannot provide egg fried rice as it contains egg, which you've asked to avoid. Would you like to try one of these instead?\n\n1. Schezwan Fried Rice (Regular), Royal Point 3, ₹184, 35 minutes\n2. Schezwan Fried Rice (Large), Dosa Junction 51, ₹343, 29 minutes\n3. Schezwan Fried Rice (Combo), Sweet House 27, ₹277, 33 minutes",
+      "ms": 3444,
+      "model": "gemini-3.1-flash-lite",
+      "tokens": 3647,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "search_restaurants",
+        "args": {
+         "query": "fried rice"
+        },
+        "ok": true,
+        "ms": 545
+       }
+      ]
+     },
+     {
+      "user": "the first one",
+      "reply": "1 × Schezwan Fried Rice (Regular) from Royal Point 3.\nReply \"yes\" to place this order (₹184).",
+      "ms": 2338,
+      "model": "code",
+      "tokens": 0,
+      "gate": false,
+      "lost": false,
+      "tools": [
+       {
+        "name": "add_to_cart",
+        "args": {
+         "dish_id": "D0062",
+         "quantity": 1
+        },
+        "ok": true,
+        "ms": 1256
+       },
+       {
+        "name": "preview_order",
+        "args": {},
+        "ok": true,
+        "ms": 809
+       }
+      ]
+     },
+     {
+      "user": "yes",
+      "reply": "Order placed: ₹184 from Royal Point 3, arriving in about 35 minutes. Order id ord_uMI7bVD439BepI8l.",
+      "ms": 1622,
+      "model": "code",
+      "tokens": 0,
+      "gate": true,
+      "lost": false,
+      "tools": [
+       {
+        "name": "place_order",
+        "args": {
+         "confirmation_id": "cnf_fu-1zT1NJXv1Gy_5"
+        },
+        "ok": true,
+        "ms": 1351
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 }

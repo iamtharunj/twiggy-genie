@@ -6,10 +6,13 @@ One Next.js app on Vercel, one Postgres on Neon (both Singapore). Three ways in,
 flowchart LR
   Ext[Any MCP client] -->|Bearer token| MCP["/mcp<br/>Streamable HTTP, stateless"]
   UI[Genie web app] --> API["/api"]
-  API --> Gate{plain yes to the<br/>bill just shown?}
-  Gate -->|yes| Tools
-  Gate -->|no| LLM["Model loop<br/>Gemini, then Groq<br/>no place_order"]
+  Friend[Friend with a group link] -->|add a dish, nothing else| API
+  API -->|chat| Ladder{"1 plain yes to the bill shown?<br/>2 short command?"}
+  Ladder -->|yes: code| Tools
+  Ladder -->|no| LLM["3 Model loop: Gemini, then Groq<br/>no place_order"]
+  LLM -.->|every model failed| Plain["4 plain search"]
   LLM -->|in-memory MCP| Tools
+  Plain --> Tools
   MCP --> Tools["Tool registry<br/>src/lib/tools.ts"]
   API -->|REST| Tools
   Tools --> Core["Use cases + safety rules<br/>commerce.ts, policy.ts"]
@@ -20,9 +23,14 @@ flowchart LR
 A prompt that says "always confirm" can be talked out of it. `preview_order` writes a row bound to the user, the cart version and the total, valid for 10 minutes. `place_order` consumes it inside one transaction. Any cart or profile change voids it. Repeating it returns the same order, so it is also the retry key.
 
 ## How Genie decides to ask or to act
-- Code acts alone on a plain yes or no to a pending bill.
-- Code saves stated allergies and diets before the model sees the message.
-- The model asks one short question only when the request cannot be searched well ("something nice", "make it two" with an empty cart). Everything else it does with tools.
+Allergies and diets in the message are saved by code first. Then the cheapest step that can answer does:
+
+1. **A plain yes or no** to the bill on screen: code. "Yes, but make it two" is not a yes.
+2. **A short command** (cart, bill, track, cancel, "the second one", "make it two", "my usual"): code.
+3. **Anything else**: a model with tools. It asks one short question only when a search would be a guess ("something nice"). Four free models stand in line; if one fails or is silent for 8 seconds, the next continues from the tool calls already done.
+4. **No model left**: a plain search read from the sentence.
+
+About half of all turns never reach a model, which is what keeps it fast and free.
 
 ## Order placement
 
@@ -50,10 +58,12 @@ sequenceDiagram
 | Rules | server code | system prompt | Hidden tests call `/mcp` directly; prompts are not a boundary |
 | Who places orders in Genie | code, on a yes | the model | The model cannot be tricked into what it cannot do |
 | Genie's tools | the real MCP server over an in-memory transport | a second set of functions | One behaviour to test |
-| Order status | computed from the clock | background worker | Serverless has no worker to fall behind |
-| Data access | `pg` and SQL | ORM | Nine tables; row locks are explicit |
+| Order status | computed from the clock, pushed to the browser (server-sent events) | background worker, polling | Serverless has no worker to fall behind |
+| Group order | a secret link that can only add dishes | shared accounts | The host's address, budget and orders stay private; both people's diets apply |
+| Data access | `pg` and SQL | ORM | Twelve tables; row locks are explicit |
 | Retrieval | SQL filters | embeddings | Diet and allergen filters must be exact |
-| Model | Gemini Flash-Lite, Groq backup, rules last | one paid model | Free; the app must not stop when a quota does |
+| Model | two Gemini Flash-Lite, two on Groq, plain search last | one paid model | Free; the app must not stop when a quota does |
+| 3D background | drawn by code, loaded after the page is usable | video, or none | 147 KB in place of megabytes; phones on slow data get a still picture |
 
 ## Silent failures and what catches them
 
@@ -64,10 +74,13 @@ sequenceDiagram
 | Genie yes | "yes, but change it" places | Only a message that is nothing but agreement counts; tested |
 | Model | Claims something it did not do | Bill and order messages come from tool results; the cart panel reads the database |
 | Model connection | Drops after the bill is prepared, and a later yes orders something unseen | The bill text is written by code and shown even then; tested with a failing fake model |
-| Fallback model | Quota quietly exhausted | Each reply records which model answered |
+| Model | Accepts the request and never answers | Our own 8-second timer; tested with a silent model |
+| Fallback model | Quota quietly exhausted | Each reply records which model answered; `npm run ops` adds them up |
+| Group link | A friend adds a dish after the host saw the bill | The cart version changes, so the old yes is refused and a new bill is shown; tested |
+| Database | Unreachable, and it looks like our bug | 503 `UNAVAILABLE` with "try again", within 6 seconds; tested |
 | MCP clients | Old and new protocol versions differ | `scripts/smoke.ts` runs both against the server |
 
 ## Limits
-No payment, no real delivery, no real traffic data, not load tested, one address per user, and an outside assistant's claim that its user agreed cannot be verified.
+No payment, no real delivery, no real traffic data, load tested with only 25 people at once, one address per user, one database for development and the live site, and an outside assistant's claim that its user agreed cannot be verified.
 
-Research behind these choices: [`research/`](research/EXECUTIVE_RESEARCH_REPORT.md). Where it differs from the official brief: [`research/BRIEF_CHECK.md`](research/BRIEF_CHECK.md).
+What we tried on the live system: [`docs/field-test.md`](docs/field-test.md). Research behind these choices: [`research/`](research/EXECUTIVE_RESEARCH_REPORT.md). Where it differs from the official brief: [`research/BRIEF_CHECK.md`](research/BRIEF_CHECK.md).

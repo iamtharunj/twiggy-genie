@@ -17,7 +17,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** First ideas, from the hour in India, the weather and the profile. */
 function ideas(user: User, sky: Weather, hasOrders: boolean) {
   const hour = new Date(Date.now() + 330 * 60_000).getUTCHours();
-  const meal = hour < 11 ? 'Idli or dosa for breakfast under ₹150' : hour < 16 ? 'Lunch thali under ₹200 in 30 minutes'
+  const meal = hour < 5 ? 'Something light for a late night' : hour < 11 ? 'Idli or dosa for breakfast under ₹150' : hour < 16 ? 'Lunch thali under ₹200 in 30 minutes'
     : hour < 19 ? 'Chaat for an evening snack' : hour < 23 ? 'Biryani for dinner under ₹350' : 'Something light for a late night';
   return [
     ...(hasOrders ? ['Order my usual'] : []),

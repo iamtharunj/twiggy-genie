@@ -241,10 +241,11 @@ function summarise(rows: Awaited<ReturnType<typeof runIntent>>[]) {
 }
 
 async function runEval() {
-  const key = opt['no-llm'] ? 'rules' : 'model';
+  // A partial run is kept apart, so it never replaces the full one.
+  const key = (opt['no-llm'] ? 'rules' : 'model') + (opt.only || opt.limit ? '_sample' : '');
   const configured = models().map((m) => m.name);
   console.log(`mode=${key} models=${configured.join(', ') || 'none'} intents=${intents.length} delay=${DELAY}ms`);
-  if (key === 'model' && !configured.length) throw new Error('no model key in the environment; use --no-llm');
+  if (!opt['no-llm'] && !configured.length) throw new Error('no model key in the environment; use --no-llm');
   const rows: Awaited<ReturnType<typeof runIntent>>[] = [];
   // Without a model there is no rate limit to respect, so four intents overlap. With one, strictly one at a time.
   const queue = [...intents];

@@ -152,6 +152,16 @@ test('when every model dies, the search results already found are still offered'
   assert.equal(r.done.model, 'rules');
 });
 
+test('a reply that found nothing still gives the person something to pick', async () => {
+  const lost = () => scripted('m', [{ calls: [['search_restaurants', { query: 'unobtainium' }]] }, { text: 'I could not find that. Shall I look for something else?' }]);
+  const r = await talk(await fresh(), 'please get me unobtainium curry under 300', [lost()]);
+  assert.match(r.reply, /could not find that[\s\S]*\n1\. .+₹/);
+  assert.ok(r.done.offer!.length && r.done.offer!.every((d) => d.price <= 300), 'the price limit still holds');
+  // A question asked before searching is left alone.
+  const q = await talk(await fresh(), 'i want something really nice today', [scripted('m', [{ text: 'Spicy or mild?' }])]);
+  assert.equal(q.reply, 'Spicy or mild?');
+});
+
 test('a model that never answers costs seconds, not the conversation', async () => {
   const model = new MockLanguageModelV4({ doStream: ({ abortSignal }: any) => new Promise((_, no) => abortSignal?.addEventListener('abort', () => no(new Error('aborted')))) });
   const started = Date.now();

@@ -53,6 +53,13 @@ test('order needs a preview; a retry returns the same order; a changed cart void
   assert.equal(retry.replayed, true);
 });
 
+test('a menu opens by id or by exact name', async () => {
+  const u = await user();
+  const r = (await db().query("select id, name from restaurants where city='Bengaluru' limit 1")).rows[0];
+  assert.equal((await run(u, 'get_menu', { restaurant_id: r.name.toUpperCase() })).restaurant.id, r.id);
+  assert.equal((await run(u, 'get_menu', { restaurant_id: 'Nowhere 1' })).code, 'NOT_FOUND');
+});
+
 test('a group link lets friends add within both diets, and nothing else', async () => {
   const host = await user({ name: 'Asha Rao', address: '12 Secret Lane' });
   // A restaurant that sells the host a safe dish, one with dairy, and one that is not vegetarian.

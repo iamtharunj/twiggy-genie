@@ -47,7 +47,7 @@ export const TOOLS: Tool[] = [
   tool({
     name: 'get_menu', title: 'Get a restaurant menu', readOnly: true,
     description: "Full menu of one restaurant. Each dish has 'allowed' and 'blocked_because' for this user; never offer a dish that is not allowed.",
-    input: z.object({ restaurant_id: z.string().max(20) }),
+    input: z.object({ restaurant_id: z.string().max(60).describe('the id from search_restaurants, or the exact name') }),
     output: z.object({
       restaurant: z.object({ id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(), rating: z.number(), open_hours: z.string(), taking_orders: z.boolean() }),
       dishes: z.array(dish.extend({ jain_friendly: z.boolean(), prep_minutes: z.number(), allowed: z.boolean(), blocked_because: z.array(z.string()) })),

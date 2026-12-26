@@ -2,13 +2,17 @@
 
 Order food in India from any AI assistant over MCP, or by chatting with Genie on the web. The rules that matter (diet, allergies, confirmation, spending) are enforced by server code, not by a prompt.
 
-India AI Open, Round 2, AI Engineer track. Architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Indian conditions: [`docs/india.md`](docs/india.md).
+**Live: https://twiggy-genie-chi-neon.vercel.app** (MCP at `/mcp`)
+
+![Genie](public/genie.webp)
+
+India AI Open, Round 2, AI Engineer track. Architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Indian conditions: [`docs/india.md`](docs/india.md). Field test on the live site: [`docs/field-test.md`](docs/field-test.md). Working on it with Claude Code: [`CLAUDE.md`](CLAUDE.md).
 
 ## See it in five minutes
-1. Run it (below) and open http://localhost:3000.
-2. **Try it now** with a diet, allergies, city and budget. No sign-up.
-3. Say `kuch spicy khilao 300 ke andar`, pick a dish, then watch the cart panel and the bill card.
-4. Try `yes but make it two`: nothing is ordered. Then `yes`: it is.
+1. Open the [live site](https://twiggy-genie-chi-neon.vercel.app) and press **Try it now** with a diet, allergies, city and budget. No sign-up.
+2. Say `kuch spicy khilao 300 ke andar`, tap a dish, and watch the cart and the bill.
+3. Try `yes but make it two`: nothing is ordered. Then `yes`: it is, and its status arrives by itself.
+4. Add another dish, press **Order with friends** in the cart and open the link in another browser.
 5. Open your profile, create a token, and connect any MCP client.
 
 ## Run locally
@@ -25,9 +29,9 @@ npm run dev                  # web app, /api and /mcp on http://localhost:3000
 | Setting | Meaning | Default |
 |---|---|---|
 | `DATABASE_URL` | Postgres connection string | required |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini, the first model tried | optional |
-| `GROQ_API_KEY` | Groq, the backup | optional |
-| `GEMINI_MODEL`, `GROQ_MODEL` | model ids | `gemini-3.5-flash-lite`, `openai/gpt-oss-120b` |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini, tried first | optional |
+| `GROQ_API_KEY` | Groq, tried next | optional |
+| `GEMINI_MODEL`, `GROQ_MODEL` | model ids, tried in this order | `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, `qwen/qwen3.8-27b,openai/gpt-oss-120b` |
 | `ORDER_STEP_SECONDS` | seconds per delivery status | 45 |
 | `MINUTES_PER_KM` | travel speed for the delivery estimate | 3 |
 | `ENFORCE_HOURS` | also refuse orders outside opening hours | false |
@@ -35,10 +39,10 @@ npm run dev                  # web app, /api and /mcp on http://localhost:3000
 Without any model key the app still works with a plain rules search.
 
 ## Connect an AI assistant (MCP)
-Endpoint: `<site>/mcp` (Streamable HTTP, stateless). Get a test token:
+Endpoint: `https://twiggy-genie-chi-neon.vercel.app/mcp` (Streamable HTTP, stateless). Get a test token:
 
 ```bash
-curl -X POST http://localhost:3000/api/eval/token -H "content-type: application/json" \
+curl -X POST https://twiggy-genie-chi-neon.vercel.app/api/eval/token -H "content-type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
@@ -46,7 +50,7 @@ curl -X POST http://localhost:3000/api/eval/token -H "content-type: application/
 - **Cursor** (`mcp.json`): `{"mcpServers":{"twiggy":{"url":"<site>/mcp","headers":{"Authorization":"Bearer <token>"}}}}`
 - **Claude Desktop** (`claude_desktop_config.json`), through `mcp-remote`: `{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","<site>/mcp","--header","Authorization: Bearer <token>"]}}}`
 
-Inspector and a scripted client are how we tested; the Cursor and Claude Desktop snippets have not been tried yet.
+We placed orders on the live site with MCP Inspector and with a scripted client on the old and new protocol. The Cursor and Claude Desktop snippets have not been tried.
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. All have typed inputs and outputs.
 
@@ -62,39 +66,41 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `vie
 | M6 evaluation script | Built; results below |
 | G1 streaming replies and tool trace | Built |
 | G2 "order my usual" | Built from past orders |
-| G3 live order tracking | Built by polling every 5 s |
-| Voice (bonus) | Browser speech APIs; not tested with a microphone |
-| Group orders (bonus) | Not built |
+| G3 live order tracking | Built: the server pushes each status into the chat |
+| Voice (bonus) | Built with the browser's speech, in English, Hindi and Tamil; not tested with a real microphone |
+| Hinglish (bonus) | Built, also Hindi and Tamil; phrases not checked by a native speaker |
+| Group orders by link (bonus) | Built: friends add dishes without an account; only the host sees the bill and orders |
+| Time of day and weather (bonus) | Built; weather by city, never by the user's location |
 
 ## Tests
 
 ```bash
-npm test                  # safety rules, ordering, confirmation, attacks (uses DATABASE_URL, cleans up)
-node scripts/smoke.ts     # a real MCP client, old and new protocol, against the running server
-npm run eval              # sample intents end to end
+npm test                     # 47 tests: rules, ordering, confirmation, group link, attacks, failing models
+npm run smoke -- <url>       # a real MCP client, old and new protocol
+npm run load -- <url> 25     # many people ordering at once
+npm run eval -- --no-llm     # 40 sample intents end to end, free
+npm run ops                  # what happened in the last 24 hours
 ```
 
 GitHub Actions runs a secret scan, the tests, a build and the MCP smoke test on every push.
 
 ## Evaluation
-40 sample intents, run end to end on 26 Dec 2026. Full report, per intent, with limits: [`docs/eval-results.md`](docs/eval-results.md).
+Full report, failures and limits: [`docs/eval-results.md`](docs/eval-results.md).
 
-| | With the model | Rules search only |
+| 27 Dec 2026 | No model, 40 intents | Real models, 10 hard intents |
 |---|---|---|
-| Task success (strict) | 35 / 40 | 30 / 40 |
+| Task success (strict) | 39 / 40 | 6 / 10; the 4 missed ones passed after fixes |
 | Constraint violations | 0 | 0 |
-| Average tool calls | 5.08 | 3.7 |
-| Latency per turn, median / p95 | 6.6 s / 19.7 s | 1.6 s / 2.9 s |
-| Actual cost | ₹0 (free tiers) | ₹0 |
+| Average tool calls | 4.45 | 4.8 |
+| Time per turn, median / p95 | 1.5 s / 2.5 s | 2.4 s / 6.2 s |
+| Actual cost | ₹0 | ₹0 (free plans) |
 
-A separate hostile run calls the tools directly: 1,346 checks over 40 profiles, 0 violations.
+The first version scored 35 / 40 with real models on 26 Dec. The full 40 have not been rerun with models since, to keep the free quota for the live site. A separate attack run makes 1,346 checks on the tools: 0 violations. On the live site 25 people ordered at once: 25 orders, 95% of calls under 0.4 s.
 
-These numbers come from before the fixes that followed. A rerun of 8 intents on the backup model (the main model's daily quota was spent) scored 5 / 8 and exposed a bug where a "yes" could order a bill the user never saw; it is fixed and tested, and is described in the report.
-
-**Free-tier warning:** Gemini's daily quota ran out after about 32 intents. After that Genie runs on a smaller backup, then on a plain search. MCP does not use our model quota.
+**Free plans:** four models stand in line. When one runs out for the day the next takes over, and after the last a plain search does. MCP uses no model of ours.
 
 ## Limits
-No payment and no real delivery. Delivery time is an estimate from straight-line distance. Not load tested. Over MCP the server cannot verify that the outside assistant really asked its user before sending `place_order`.
+No payment and no real delivery. Delivery time is an estimate from straight-line distance. Load tested with 25 people only. Development and the live site share one database. Over MCP the server cannot verify that the outside assistant really asked its user before sending `place_order`.
 
 ## How AI was used
 Claude Code did the research, wrote most of the code and tests, and ran helper agents for the screens, the evaluation and an attack review. The team set the direction and made the accounts. Numbers in this file come from runs of the scripts here. Ideas borrowed from a teammate's project are listed in [`docs/lessons.md`](docs/lessons.md).
