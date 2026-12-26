@@ -1,0 +1,24 @@
+{
+ "raw_records": 406,
+ "unparseable_lines": 0,
+ "unique_sources": 383,
+ "abstract_screened_or_more": 271,
+ "fulltext_read_or_more": 56,
+ "critical_review": 18,
+ "metadata_verified_by_api": 217,
+ "annotated_scholarly": 137,
+ "scholarly_by_quality": {
+  "preprint (not peer reviewed)": 100,
+  "peer-reviewed": 29,
+  "technical report": 1,
+  "survey": 7
+ },
+ "scholarly_fulltext": 38,
+ "engineering_references": 141,
+ "recent_2025_2026": 73,
+ "unverified": 25,
+ "id_mismatches": 4,
+ "retracted": 0,
+ "pdfs_on_disk": 0,
+ "with_abstract": 136
+}

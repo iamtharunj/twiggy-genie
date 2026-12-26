@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie: one-night study guide</title>
+<meta name="claude:search" content="A one-night study guide to the system design of a food-ordering assistant. It explains five architectures as kitchen stories and in technical terms, defines each term, lists research findings, company comparisons, videos and a self-test.">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#66625a;--card:#fff;--line:#e3dfd5;--acc:#b4490f;--soft:#fdf0e6}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--fg:#ece9e2;--mut:#a5a094;--card:#1f1d1a;--line:#36332d;--acc:#ff9a57;--soft:#2d2118}}
+:root[data-theme=light]{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#66625a;--card:#fff;--line:#e3dfd5;--acc:#b4490f;--soft:#fdf0e6}
+:root[data-theme=dark]{--bg:#161513;--fg:#ece9e2;--mut:#a5a094;--card:#1f1d1a;--line:#36332d;--acc:#ff9a57;--soft:#2d2118}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding:24px 18px 80px}
+h1{font-size:1.7rem;margin:0 0 4px}h2{margin:40px 0 8px;font-size:1.3rem;border-bottom:2px solid var(--acc);padding-bottom:4px}h3{margin:22px 0 6px;font-size:1.05rem}
+a{color:var(--acc)}.mut{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+nav a{border:1px solid var(--line);border-radius:99px;padding:3px 11px;text-decoration:none;font-size:.85rem}
+.box{background:var(--soft);border-radius:10px;padding:12px 16px;margin:12px 0}
+.arch{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 16px 8px;margin:14px 0}
+.arch.best{border:2px solid var(--acc)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+td:first-child{font-weight:600}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:.82rem;line-height:1.35}
+details{border-bottom:1px solid var(--line);padding:6px 0}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body><main>
+<h1>Twiggy Genie: learn it in one night</h1>
+<p class="mut">10 hours. Deadline: 27 December, 11:59 PM IST. Nothing is built or tested yet.</p>
+<nav><a href="#plan">Plan</a><a href="#job">The job</a><a href="#arch">5 architectures</a><a href="#big">Big companies</a><a href="#terms">Terms</a><a href="#research">Research</a><a href="#videos">Videos</a><a href="#test">Self-test</a></nav>
+
+<div class="box"><b>If you remember only five things</b>
+<ol>
+<li><b>Choose E.</b> It is A plus one rule: code, not the AI, decides whether you really said yes.</li>
+<li>The <b>server</b> enforces rules. The AI's instructions are only polite requests.</li>
+<li>Every order needs a <b>preview ID</b> that works once. A repeated request returns the same order.</li>
+<li>Your data is tiny (120 restaurants, 3,000 dishes). <b>Correctness matters, scale does not.</b></li>
+<li>Deploy an empty skeleton first. Deployment surprises are cheapest on day one.</li>
+</ol></div>
+
+<h2 id="plan">10-hour plan</h2>
+<div class="wrap"><table>
+<tr><th>Hour</th><th>Do</th><th>You can stop when you can explain</th></tr>
+<tr><td>1</td><td>The job + system design basics</td><td>client, server, API, database</td></tr>
+<tr><td>2</td><td>The five architectures</td><td>why E and not B or D</td></tr>
+<tr><td>3–4</td><td>Database: transactions, locks, idempotency</td><td>how a double order is prevented</td></tr>
+<tr><td>5–6</td><td>MCP</td><td>what <code>/mcp</code>, a tool and a token are</td></tr>
+<tr><td>7</td><td>Agents and prompt injection</td><td>why a prompt is not security</td></tr>
+<tr><td>8</td><td>Next.js overview (skim)</td><td>where the code will live</td></tr>
+<tr><td>9</td><td>Big companies + research table</td><td>three numbers you can quote</td></tr>
+<tr><td>10</td><td>Self-test + five decisions</td><td>everything in your own words</td></tr>
+</table></div>
+<p class="mut">Sleep matters too. Four days of building on no sleep costs more than one skipped video.</p>
+
+<h2 id="job">The job</h2>
+<p>You build a food-ordering system that both a human (in a web app) and someone else's AI assistant can use.</p>
+<div class="wrap"><table>
+<tr><th>Piece</th><th>What it is</th></tr>
+<tr><td>Commerce API</td><td>The kitchen: restaurants, menus, carts, orders</td></tr>
+<tr><td>MCP server</td><td>A service window for other AI assistants. 8 tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order</td></tr>
+<tr><td>Genie web app</td><td>Your own chat screen with a live cart and a Confirm button</td></tr>
+<tr><td>Eval token</td><td><code>POST /api/eval/token</code> with diet, allergens, city, budget. Returns a key for a fresh test user</td></tr>
+</table></div>
+<p><b>Marks:</b> MCP 20, agent 20, API 15, guardrails 15, auth and data 10, evaluation 10, engineering and deploy 10, bonus 30.</p>
+
+<h3>Limits we work under</h3>
+<ul>
+<li>Four days, one person.</li>
+<li>Hidden tests call your <code>/mcp</code> directly. They never see your nice web app's manners.</li>
+<li>The brief suggests Gemini, Groq or OpenRouter as the model; check their free limits. The Claude API has no free tier.</li>
+<li>The GitHub repo must be public and created after the brief unlocked.</li>
+<li><b>You cannot prove a human approved an order over MCP.</b> An outside AI can preview and place back to back. Say this in your README.</li>
+<li>No ingredient lists and no "fish" category, so never call a dish "allergen-safe". An empty allergen list may mean "unknown".</li>
+<li>Traps: the token example says <code>peanuts</code>, the data says <code>peanut</code>; enforcing opening hours would break the README's own test restaurant (D0001) overnight; 8 restaurant descriptions contain hidden instructions aimed at AI.</li>
+<li>Still unknown: what the hidden tests expect, which MCP version they use, cold-start delay, and whether Vercel's free plan terms allow a prize entry.</li>
+</ul>
+
+<h2 id="arch">The five architectures</h2>
+<p>One story for all five: you run a <b>canteen</b>. Children (users) order food. Some have allergies. A talking robot (the AI) helps them.</p>
+
+<div class="arch"><h3>A. One kitchen, many windows</h3>
+<p><b>Story:</b> One kitchen with one rulebook. You can order at the counter, on the phone or through the robot, but every slip reaches the same cook, who checks your allergy card. The robot may ring the "cook it!" bell itself.</p>
+<p><b>Technical:</b> a <i>modular monolith</i>. One app holds the web app, REST API and MCP endpoint. All call one service layer, which owns the rules and one PostgreSQL database.</p>
+<p><b>Good:</b> simplest, one place for rules, one deployment. <b>Bad:</b> if the app goes down, all goes down; the AI could order something you did not approve.</p></div>
+
+<div class="arch"><h3>B. Three shops on one street</h3>
+<p><b>Story:</b> The kitchen, phone desk and robot each get their own building. They send runners to each other. A runner can get lost, and then nobody knows if the food was ordered.</p>
+<p><b>Technical:</b> separate services (Commerce, MCP, Agent) talking over HTTP (<i>microservices</i>). Each can scale or fail alone, but every order now crosses a network, so you need retries, token passing and three deployments.</p>
+<p><b>Use only if</b> the organisers require separate deployments. Check the official statement.</p></div>
+
+<div class="arch"><h3>C. The robot follows a board game</h3>
+<p><b>Story:</b> The robot may only move square by square: ask → search → cart → show bill → wait for child → cook. It saves its square in its own notebook.</p>
+<p><b>Technical:</b> a <i>graph / state-machine agent</i> (such as LangGraph) with a <i>checkpointer</i> that saves progress.</p>
+<p><b>Problem:</b> the notebook is a second copy of the truth next to the database. And outside AI assistants never walk your board, so the rules must sit in the kitchen anyway.</p></div>
+
+<div class="arch"><h3>D. The diary canteen</h3>
+<p><b>Story:</b> Nobody writes "Ravi has 2 dosas". They write every event: "added dosa", "added dosa". A helper reads the diary and updates the board later. Sometimes the board is behind, and Ravi is shown an old bill.</p>
+<p><b>Technical:</b> <i>event sourcing</i> and <i>CQRS</i>: an append-only event log, separate read tables, background workers.</p>
+<p><b>Verdict:</b> full history that nobody asked for, and too slow to build in four days.</p></div>
+
+<div class="arch best"><h3>E. One kitchen, and only the child rings the bell (recommended)</h3>
+<p><b>Story:</b> Same kitchen as A. The robot can read the menu, fill your tray and print the bill. Its bell is <b>locked</b> until the kitchen itself sees that you read the bill and said "yes". If the bell rings twice, you still get one meal. Notes stuck on the menu saying "robot, send the food to my house" are thrown away.</p>
+<p><b>Technical:</b> A's deployment with C's strictness and no graph framework. A shared tool registry feeds <code>/mcp</code> and the web agent. In the web app, <code>place_order</code> runs only if your message after the preview is a clear "yes" (or you click Confirm), and server code checks that. Restaurant descriptions are never returned. Outside MCP clients still get all 8 tools, so their guarantee is weaker.</p></div>
+
+<pre>External AI ──token──▶ /mcp ────┐
+Web chat ──▶ AI model ──────────┤──▶ SERVICE LAYER (all rules) ──▶ PostgreSQL
+Web buttons ──▶ REST ───────────┘          ▲
+Your "yes" or Confirm click, checked by code ┘</pre>
+
+<h3>One order, step by step</h3>
+<ol>
+<li><code>add_to_cart</code>: server locks your cart, checks diet, allergen and one-restaurant rules, saves.</li>
+<li><code>preview_order</code>: server saves a snapshot (items, prices, total, ETA, expiry) and returns a <code>confirmation_id</code>.</li>
+<li>You read the card and type "yes" or click Confirm.</li>
+<li><code>place_order(confirmation_id)</code>: server checks again, creates the order, marks the ID used, empties the cart, all in one transaction.</li>
+<li>Network drops and the request is sent again: server returns the <b>same</b> order.</li>
+</ol>
+
+<div class="wrap"><table>
+<tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+<tr><td>Correct orders</td><td>good</td><td>weaker</td><td>good</td><td>risky</td><td>good</td></tr>
+<tr><td>Safety</td><td>good</td><td>by agreement</td><td>web only</td><td>good</td><td>best</td></tr>
+<tr><td>Build risk</td><td>low</td><td>medium</td><td>medium</td><td>high</td><td>low</td></tr>
+<tr><td>Survives one part failing</td><td>poor</td><td>good</td><td>poor</td><td>medium</td><td>poor</td></tr>
+</table></div>
+<p class="mut">These ratings are judgement, not measurements.</p>
+
+<h2 id="big">How the big ones do it (and what to copy)</h2>
+<div class="wrap"><table>
+<tr><th>Company</th><th>What their own pages say</th><th>Your lesson</th></tr>
+<tr><td>Swiggy</td><td>Runs an <a href="https://github.com/Swiggy/swiggy-mcp-server-manifest">official MCP server</a>: sign-in by OAuth, cash on delivery only, "Orders placed cannot be cancelled", "Always review cart". Its <a href="https://bytes.swiggy.com/re-architecting-swiggys-logistics-systems-ddf301a29fa0">logistics system</a> is event-driven, split into service tiers.</td><td>Your project is a small version of a real product. The page states no confirm step or retry protection, so showing yours is worth it.</td></tr>
+<tr><td>Zomato</td><td>Also runs an <a href="https://github.com/Zomato/mcp-server-manifest">MCP server</a>: OAuth, payment by QR code, third-party apps not allowed. Its billing platform uses Kafka between services (<a href="https://aws.amazon.com/blogs/database/unlocking-performance-scalability-and-cost-efficiency-of-zomatos-billing-platform-by-switching-from-tidb-to-dynamodb">AWS blog</a>).</td><td>QR payment means a human action finishes the order, the same idea as your button.</td></tr>
+<tr><td>Uber</td><td>About <a href="https://www.uber.com/en-IN/blog/microservice-architecture/">2,200 microservices</a>, regrouped into 70 domains to tame complexity (2020). Uses <a href="https://www.uber.com/in/en/blog/h3/">hexagon map cells</a> for location.</td><td>Microservices solve a many-teams problem and add complexity. You are one person.</td></tr>
+<tr><td>Rapido</td><td>About <a href="https://medium.com/rapido-labs/how-rapido-transformed-its-engineering-to-serve-10-million-customers-bf7bacf4e91">80 services for 10 million customers</a>. Ride matching moved from a plain 2 km circle to <a href="https://medium.com/rapido-labs/improving-dispatch-with-data-6a307dab7ecc">driving-time estimates</a>.</td><td>Start simple, improve with data. Straight-line distance understates road distance.</td></tr>
+<tr><td>Amazon</td><td>Small teams own services (<a href="https://aws.amazon.com/executive-insights/content/amazon-two-pizza-team/">two-pizza teams</a>). Its guide to <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">safe retries</a>: send a unique request ID, and save it in the same transaction as the change.</td><td>That is exactly your <code>confirmation_id</code>. Nothing Amazon India specific was found.</td></tr>
+</table></div>
+<p><b>What "scalability" means:</b> handling more users by adding machines, caches (saved answers), queues (waiting lines) and splitting data. Big companies need it. You need none of it. A judge will value "I did not add Kafka, because 3,000 dishes fit easily in one database."</p>
+
+<h2 id="terms">Every term, simply</h2>
+<h3>Web basics</h3>
+<div class="wrap"><table>
+<tr><th>Term</th><th>Simple meaning</th><th>Why it matters here</th></tr>
+<tr><td>Client / Server</td><td>Who asks / who answers</td><td>Never trust the client</td></tr>
+<tr><td>Frontend / Backend</td><td>What you see / what runs behind</td><td>Rules live in the backend</td></tr>
+<tr><td>HTTP</td><td>The language of web requests (GET reads, POST changes)</td><td>Everything here uses it</td></tr>
+<tr><td>API, endpoint</td><td>A menu of requests a program accepts; one address on it</td><td><code>/mcp</code> and <code>/api/eval/token</code></td></tr>
+<tr><td>REST</td><td>A common style of API: addresses are things, HTTP verbs act on them</td><td>Your Commerce API</td></tr>
+<tr><td>JSON</td><td>Text format for data: <code>{"qty":2}</code></td><td>All messages</td></tr>
+<tr><td>Schema, validation</td><td>The required shape of data; rejecting wrong shapes</td><td>Stops bad input at the door</td></tr>
+<tr><td>Streaming</td><td>Sending the reply bit by bit</td><td>Chat feels alive</td></tr>
+</table></div>
+<h3>Design words</h3>
+<div class="wrap"><table>
+<tr><th>Term</th><th>Simple meaning</th><th>Why it matters here</th></tr>
+<tr><td>Architecture</td><td>The pieces and who talks to whom</td><td>Hard to change later</td></tr>
+<tr><td>Monolith / Microservices</td><td>One program / many small ones over a network</td><td>A versus B</td></tr>
+<tr><td>Modular monolith</td><td>One program with tidy rooms: identity, catalog, safety, cart, ordering</td><td>Your choice</td></tr>
+<tr><td>Service layer (use cases)</td><td>The one place where actions and rules live</td><td>Web and MCP cannot disagree</td></tr>
+<tr><td>Adapter (ports and adapters)</td><td>A thin translator between the outside and the service layer</td><td>MCP and REST are adapters</td></tr>
+<tr><td>Deterministic control plane</td><td>Plain code, same input gives same result, decides what is allowed</td><td>AI suggests, code decides</td></tr>
+<tr><td>Reference monitor</td><td>A guard every action must pass</td><td>The service layer</td></tr>
+<tr><td>Invariant</td><td>Something that must always be true ("total ≤ budget")</td><td>What you test</td></tr>
+<tr><td>Pure function</td><td>Code with no side effects, easy to test</td><td>Your safety policy</td></tr>
+<tr><td>State machine</td><td>Fixed statuses and allowed moves</td><td>PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED; cancel only early</td></tr>
+<tr><td>Trade-off, ATAM</td><td>Gain one thing, lose another; a method to list such risks</td><td>How A–E were compared</td></tr>
+<tr><td>Event-driven, queue, Kafka</td><td>Parts leave messages for each other; Kafka is a big message log</td><td>Skip</td></tr>
+<tr><td>Cache, Redis</td><td>A saved copy for speed; a popular tool for it</td><td>Skip</td></tr>
+<tr><td>Event sourcing, CQRS</td><td>Store every event; separate reading from writing</td><td>Skip (D)</td></tr>
+</table></div>
+<h3>Database and money safety</h3>
+<div class="wrap"><table>
+<tr><th>Term</th><th>Simple meaning</th><th>Why it matters here</th></tr>
+<tr><td>Database, PostgreSQL</td><td>Organised permanent storage; a trusted free one</td><td>Holds all truth</td></tr>
+<tr><td>Table, SQL, query</td><td>A sheet of rows; the language to ask it; one question</td><td>Dish search is a query, no AI needed</td></tr>
+<tr><td>Constraint</td><td>A rule the database itself enforces (unique, not null)</td><td>Last line of defence</td></tr>
+<tr><td>Transaction</td><td>Several changes that all happen or none do</td><td>Order created and cart emptied together</td></tr>
+<tr><td>ACID</td><td>All-or-nothing, rules kept, no interference, saved for good</td><td>Why a relational database</td></tr>
+<tr><td>Race condition</td><td>Two requests at once step on each other</td><td>Double order, mixed-restaurant cart</td></tr>
+<tr><td>Row lock</td><td>"This row is mine until I finish"</td><td>One cart change at a time per user</td></tr>
+<tr><td>Isolation level, READ COMMITTED</td><td>How much transactions see of each other; you see only saved data</td><td>Not enough alone, hence the lock</td></tr>
+<tr><td>Retry</td><td>Sending again after no reply</td><td>The first try may have worked</td></tr>
+<tr><td>Idempotency</td><td>Doing it twice has the same effect as once</td><td>One order per <code>confirmation_id</code></td></tr>
+<tr><td>Confirmation record</td><td>Saved preview, single use, expires</td><td>Binds the order to what was shown</td></tr>
+<tr><td>ORM, Drizzle</td><td>Library that lets code talk to tables</td><td>Less hand-written SQL</td></tr>
+</table></div>
+<h3>AI and MCP</h3>
+<div class="wrap"><table>
+<tr><th>Term</th><th>Simple meaning</th><th>Why it matters here</th></tr>
+<tr><td>LLM</td><td>The model that reads and writes text</td><td>Understands "something spicy under 200"</td></tr>
+<tr><td>Agent</td><td>An LLM that can use tools in a loop until done</td><td>Your Genie</td></tr>
+<tr><td>Tool calling</td><td>The model asks your code to run a named function with arguments</td><td>How it searches and adds to cart</td></tr>
+<tr><td>Hallucination</td><td>Confidently made-up answer</td><td>Prices and dishes come only from tools</td></tr>
+<tr><td>Guardrail</td><td>A check that blocks bad actions</td><td>Must be code, not only a prompt</td></tr>
+<tr><td>Prompt injection</td><td>Text in data that tricks the model into obeying it</td><td>Your 8 poisoned descriptions</td></tr>
+<tr><td>MCP</td><td>A standard plug so any AI app can use your tools</td><td>20 marks</td></tr>
+<tr><td>MCP server / client</td><td>Offers tools / uses them</td><td>You build the server</td></tr>
+<tr><td>Streamable HTTP</td><td>MCP's way of working over the web</td><td>Required at <code>/mcp</code></td></tr>
+<tr><td>Stateless / session</td><td>Server remembers nothing between requests / it does</td><td>The July 2026 MCP version is stateless (<a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">changelog</a>)</td></tr>
+<tr><td>Elicitation</td><td>Server asks the user a question through the client</td><td>Bonus only</td></tr>
+<tr><td>AI SDK</td><td>Vercel's library for chat and tool loops</td><td>Web agent</td></tr>
+</table></div>
+<h3>Security and hosting</h3>
+<div class="wrap"><table>
+<tr><th>Term</th><th>Simple meaning</th><th>Why it matters here</th></tr>
+<tr><td>Authentication / Authorization</td><td>Who are you / what may you touch</td><td>No one sees another's order</td></tr>
+<tr><td>Bearer token</td><td>A secret key sent with each request; holder is let in</td><td>One per test user</td></tr>
+<tr><td>Hash</td><td>One-way scramble</td><td>Store the hash, not the token</td></tr>
+<tr><td>Session cookie</td><td>The browser's logged-in badge</td><td>Web app login</td></tr>
+<tr><td>Origin / Host check</td><td>Rejecting requests from unexpected sites</td><td>Protects <code>/mcp</code></td></tr>
+<tr><td>Rate limit</td><td>Maximum requests per time</td><td>Free tokens could drain your AI budget</td></tr>
+<tr><td>Secret, environment variable</td><td>Keys kept outside the code</td><td>Never commit them</td></tr>
+<tr><td>TypeScript / Next.js</td><td>JavaScript with types / framework for frontend plus backend</td><td>One language, one app</td></tr>
+<tr><td>Deploy, Vercel, Neon</td><td>Put it online; app host; database host</td><td>Judges need a live link</td></tr>
+<tr><td>Serverless, cold start</td><td>Machines run only on demand; first request is slow</td><td>A test could time out</td></tr>
+<tr><td>Region, connection pool</td><td>Where servers sit; shared database connections</td><td>Singapore for both</td></tr>
+<tr><td>Observability</td><td>Logs that show what happened</td><td>One line per tool call</td></tr>
+<tr><td>Evaluation, pass^k</td><td>Testing the agent; the chance it succeeds all k times</td><td>One lucky run proves nothing</td></tr>
+<tr><td>Haversine, circuity, ETA</td><td>Straight-line distance; how much longer roads are; arrival estimate</td><td>ETA = longest prep + travel</td></tr>
+</table></div>
+
+<h2 id="research">Best research results</h2>
+<p class="mut">These come from others' experiments on other systems, several not peer-reviewed. None was measured on your project.</p>
+<div class="wrap"><table>
+<tr><th>Finding</th><th>So you do</th></tr>
+<tr><td><a href="https://arxiv.org/abs/2510.09023">Adaptive attacks</a> broke 12 prompt and model defences, most above 90% success</td><td>Rules in server code</td></tr>
+<tr><td>Agents under <a href="https://arxiv.org/abs/2609.29095">retries</a> (simulation, preprint): duplicates 0.5% when a reply was lost, 56% when the save happened late, 74% on redelivery. Keys on every write: 28% → 4%</td><td>Single-use confirmation ID</td></tr>
+<tr><td>Details given over <a href="https://arxiv.org/abs/2505.06120">several chat turns</a>: performance fell 39% on average</td><td>Store diet, allergens, budget on the server</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2406.12045">tau-bench</a>: a model passed over 60% once, under 25% eight times in a row</td><td>Run each test 5 times</td></tr>
+<tr><td>An <a href="https://arxiv.org/abs/2611.14581">AI judge</a> agreed with database checks only 56% of the time</td><td>Grade by checking the database</td></tr>
+<tr><td><a href="http://www.bailis.org/papers/acidrain-sigmod2017.pdf">ACIDRain</a>: real shop software had race bugs from badly scoped transactions</td><td>Lock the cart, test with parallel requests</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2605.06445">Constraint Decay</a>: AI coders did worse when forced into heavy layered structure (one app type)</td><td>Few layers</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2602.14878">Better tool descriptions</a> helped on average, but hurt 16.67% of cases</td><td>Keep them short, then test</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2512.08296">Multiple agents</a> help splittable work, not step-by-step work</td><td>One agent</td></tr>
+</table></div>
+
+<h2 id="videos">Videos</h2>
+<p class="mut">Picked by title from search results; I have not watched them. Use 1.5× and skip freely. MCP videos may teach the older version with sessions; trust the <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">official changelog</a>.</p>
+<ul>
+<li>Basics: <a href="https://www.youtube.com/watch?v=m8Icp_Cid5o">System Design for Beginners Course</a></li>
+<li><a href="https://www.youtube.com/watch?v=-mN3VyJuCjM">What is a REST API?</a></li>
+<li><a href="https://www.youtube.com/watch?v=AcqtAEzuoj0">Database Transactions (ACID)</a></li>
+<li><a href="https://www.youtube.com/watch?v=XNTw13wJoXM">Why database transactions don't stop race conditions</a></li>
+<li><a href="https://www.youtube.com/watch?v=XAccGbtl3Z8">Idempotency and how to implement it</a></li>
+<li><a href="https://www.youtube.com/watch?v=cxRv4eKYXgI">MCP Crash Course for Beginners</a></li>
+<li><a href="https://www.youtube.com/watch?v=gKkTpVeqdcY">Build an MCP server in TypeScript</a></li>
+<li><a href="https://www.youtube.com/watch?v=QiRdYCNXAxk">How LLM tool calling works</a></li>
+<li><a href="https://www.youtube.com/watch?v=FgxwCaL6UTA">Prompt injection, explained</a></li>
+<li><a href="https://www.youtube.com/watch?v=s20mBTmoWC0">Next.js 16 course</a> (skim only)</li>
+</ul>
+
+<h2 id="test">Self-test (answer aloud, then open)</h2>
+<details><summary>Why not put the rules in the AI's prompt?</summary><p>Attacks get past prompts, and outside clients call your server without your prompt.</p></details>
+<details><summary>The reply to place_order is lost. What happens?</summary><p>The client sends the same confirmation_id; the server returns the same order.</p></details>
+<details><summary>Difference between A and E?</summary><p>In A the web AI can place whenever it decides to. In E code first checks that you said yes to that preview.</p></details>
+<details><summary>Does E stop an outside AI from ordering without asking?</summary><p>No. It can preview then place. The server still enforces diet, allergen and budget.</p></details>
+<details><summary>Why not microservices like Uber?</summary><p>They solve many-teams problems and add network failures. You are one person with small data.</p></details>
+<details><summary>Two add_to_cart calls arrive together. What protects the cart?</summary><p>The row lock makes the second wait, then it is checked against the updated cart.</p></details>
+<details><summary>What do you tell a user who wants a dish that does not exist?</summary><p>Say so and offer the closest options. Never invent one.</p></details>
+
+<h2>Decide before coding</h2>
+<div class="wrap"><table>
+<tr><th>Question</th><th>Suggested</th></tr>
+<tr><td>Block orders when a restaurant is closed?</td><td>No, only show <code>is_open</code></td></tr>
+<tr><td>Cart over the default budget?</td><td>Warn and ask again, do not silently place</td></tr>
+<tr><td>Accept unknown allergens at token creation?</td><td>No</td></tr>
+<tr><td>How do users remove or swap a dish?</td><td>Add a ninth tool, <code>remove_from_cart</code></td></tr>
+<tr><td>TypeScript?</td><td>Yes, unless you are much faster in Python</td></tr>
+</table></div>
+<p>The official statement fixes the tool names but not their parameters, and does not require separate deployments.</p>
+</main></body>
+</html>

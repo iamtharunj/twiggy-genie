@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+.neon
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+*.pdf
+*.zip
+research/pdfs/
+research/dataset/
