@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '../../../src/lib/db.ts';
 import { AppError, CITIES, getUser, listOrders, viewCart } from '../../../src/lib/commerce.ts';
 import { checkPassword, createUser, hashPassword, issueToken, rateLimit, sha256, updateProfile, userForToken } from '../../../src/lib/auth.ts';
-import { callTool } from '../../../src/lib/tools.ts';
+import { callTool, hasNul } from '../../../src/lib/tools.ts';
 import { chat, type AgentEvent } from '../../../src/lib/agent.ts';
 import { bearer, clientIp, cookie, errorResponse, fail, foreignOrigin, json, sessionUser } from '../../../src/lib/http.ts';
 
@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const profile = z.object({
-  name: z.string().max(60).optional(), diet: z.string().max(20), allergens: z.array(z.string().max(30)).max(20).optional(),
+  name: z.string().max(60).optional(), diet: z.string().max(20), allergens: z.array(z.string().max(30)).max(20).optional(), allergies: z.array(z.string().max(30)).max(20).optional(),
   city: z.string().max(30), budget: z.number().optional(), address: z.string().max(200).nullish(),
   lat: z.number().min(6).max(38).nullish(), lng: z.number().min(68).max(98).nullish(),
 });
@@ -26,6 +26,7 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
   } catch {
     throw new AppError('BAD_INPUT', 'body must be JSON');
   }
+  if (hasNul(raw)) throw new AppError('BAD_INPUT', 'text contains a null character');
   const r = schema.safeParse(raw);
   if (!r.success) throw new AppError('BAD_INPUT', r.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '));
   return r.data;

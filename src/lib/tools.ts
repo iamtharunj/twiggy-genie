@@ -26,7 +26,7 @@ export const TOOLS: Tool[] = [
     description: "Find dishes you can order in the user's city. Results already respect the user's diet and allergens and skip closed restaurants. Use query for a dish or food word (for example 'biryani'), and the filters for price, spice and delivery time.",
     input: z.object({
       query: z.string().max(80).optional(), cuisine: z.string().max(40).optional().describe('South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani or Desserts'),
-      veg_only: z.boolean().optional(), max_price: z.number().int().positive().optional().describe('highest price of one dish, in rupees'),
+      veg_only: z.boolean().optional(), max_price: z.number().int().positive().max(100_000).optional().describe('highest price of one dish, in rupees'),
       min_rating: z.number().min(0).max(5).optional(), max_eta_minutes: z.number().int().positive().optional(),
       min_spice: z.number().int().min(0).max(5).optional().describe('3 or more means spicy'), max_spice: z.number().int().min(0).max(5).optional(),
       exclude_allergens: z.array(z.string()).max(10).optional().describe('extra allergens to avoid for this search'),
@@ -35,7 +35,14 @@ export const TOOLS: Tool[] = [
       city: z.string(), total_restaurants: z.number(), note: z.string().optional(),
       restaurants: z.array(z.object({ id: z.string(), name: z.string(), cuisine: z.string(), rating: z.number(), eta_minutes: z.number(), matching_dishes: z.number(), dishes: z.array(dish.extend({ eta_minutes: z.number() })) })),
     }),
-    run: (u, a) => commerce.search(u, { ...a, exclude_allergens: a.exclude_allergens?.flatMap((x) => toAllergens(x) ?? [x]) }),
+    run: async (u, a) => commerce.search(u, {
+      ...a,
+      exclude_allergens: a.exclude_allergens?.flatMap((x) => {
+        const known = toAllergens(x);
+        if (!known) throw new commerce.AppError('BAD_INPUT', `the menu data does not track "${x.slice(0, 30)}", so it cannot be excluded`);
+        return known;
+      }),
+    }),
   }),
   tool({
     name: 'get_menu', title: 'Get a restaurant menu', readOnly: true,
@@ -94,6 +101,9 @@ export const TOOLS: Tool[] = [
 
 export type ToolOutcome = { ok: true; data: Record<string, unknown> } | { ok: false; error: { code: string; message: string } };
 
+/** Postgres cannot store a null character, so refuse it at the door. */
+export const hasNul = (v: unknown) => JSON.stringify(v ?? null).includes('\\u0000');
+
 /** Validates, runs, records. Unexpected errors are logged and never leak their text. */
 export async function callTool(userId: string, name: string, args: unknown, source: string): Promise<ToolOutcome> {
   const started = Date.now();
@@ -101,6 +111,7 @@ export async function callTool(userId: string, name: string, args: unknown, sour
   const t = TOOLS.find((x) => x.name === name);
   try {
     if (!t) throw new commerce.AppError('NOT_FOUND', `no tool ${name}`);
+    if (hasNul(args)) throw new commerce.AppError('BAD_INPUT', 'text contains a null character');
     const parsed = t.input.strict().safeParse(args ?? {});
     if (!parsed.success) throw new commerce.AppError('BAD_INPUT', parsed.error.issues.map((i) => `${i.path.join('.') || name}: ${i.message}`).join('; '));
     out = { ok: true, data: (await t.run(userId, parsed.data)) as Record<string, unknown> };

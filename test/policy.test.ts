@@ -32,10 +32,13 @@ test('only a plain yes is a yes', () => {
 });
 
 test('restrictions said in chat only tighten', () => {
-  assert.deepEqual(statedRestrictions('something spicy, no peanuts, I am vegetarian'), { allergens: ['peanut'], diet: 'veg' });
+  assert.deepEqual(statedRestrictions('something spicy, no peanuts, I am vegetarian'), { allergens: ['peanut'], diet: 'veg', unclear: false });
+  for (const s of ['mujhe peanut se allergy hai', 'मुझे मूंगफली से एलर्जी है', 'allergic to all nuts', "I can't have dairy", 'I have allergies: peanuts', 'I am allergic to seafood', 'peanut wali cheez mat dena', 'I am vegan'])
+    assert.ok(statedRestrictions(s).allergens.length, s);
+  assert.equal(statedRestrictions('I am allergic to sesame').unclear, true);
   assert.deepEqual(statedRestrictions('I am allergic to soy and dairy').allergens.sort(), ['dairy', 'soy']);
   assert.deepEqual(statedRestrictions('jain food, gluten free').allergens, ['gluten']);
-  assert.deepEqual(statedRestrictions('paneer dosa please'), { allergens: [], diet: null });
+  assert.deepEqual(statedRestrictions('paneer dosa please'), { allergens: [], diet: null, unclear: false });
   assert.equal(tighterDiet('jain', 'veg'), 'jain');
   assert.equal(tighterDiet('nonveg', 'veg'), 'veg');
 });

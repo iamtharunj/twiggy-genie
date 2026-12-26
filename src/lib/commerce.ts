@@ -78,10 +78,11 @@ export async function search(userId: string, a: SearchArgs) {
        and ($5::int is null or d.spice_level >= $5)
        and ($6::int is null or d.spice_level <= $6)
      order by d.rating desc, d.price, d.id`,
-    [u.city, a.cuisine ?? null, a.max_price ?? null, a.min_rating ?? null, a.min_spice ?? null, a.max_spice ?? null],
+    [u.city, a.cuisine?.replace(/[\\%_]/g, '\\$&') ?? null, a.max_price ?? null, a.min_rating ?? null, a.min_spice ?? null, a.max_spice ?? null],
   )).rows as (Dish & { r: Restaurant })[];
 
-  const words = (a.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  // "biryanis" must find "Biryani".
+  const words = (a.query ?? '').toLowerCase().split(/\s+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
   const profile = { diet: a.veg_only && u.diet === 'nonveg' ? ('veg' as const) : u.diet, allergens: [...u.allergens, ...(a.exclude_allergens ?? [])] };
   const found = new Map<string, { r: Restaurant; dishes: Dish[] }>();
   let closedSkipped = 0;
@@ -98,7 +99,7 @@ export async function search(userId: string, a: SearchArgs) {
       id: r.id, name: r.name, cuisine: r.cuisine, rating: r.rating,
       eta_minutes: etaMinutes(Math.min(...dishes.map((d) => d.prep_minutes)), r, home(u)),
       matching_dishes: dishes.length,
-      dishes: [...new Map(dishes.map((d) => [d.name, d])).values()].slice(0, 4).map((d) => ({
+      dishes: dishes.filter((d, i) => dishes.findIndex((x) => x.name === d.name) === i).slice(0, 4).map((d) => ({
         id: d.id, name: d.name, price: d.price, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens,
         eta_minutes: etaMinutes(d.prep_minutes, r, home(u)),
       })),
@@ -106,7 +107,7 @@ export async function search(userId: string, a: SearchArgs) {
     .sort((x, y) => y.rating - x.rating || x.eta_minutes - y.eta_minutes);
   const note = restaurants.length
     ? undefined
-    : closedSkipped ? 'Only closed restaurants match.' : `Nothing in ${u.city} matches all of: your diet, your allergens and these filters. Say so and offer to relax a filter (never the diet or allergens).`;
+    : closedSkipped ? 'Only closed restaurants match.' : `Nothing in ${u.city} matches all of: ${a.query ? `"${a.query}", ` : ''}your diet, your allergens and these filters. Say so and offer to relax a filter (never the diet or allergens).`;
   return { city: u.city, restaurants: restaurants.slice(0, a.limit ?? 8), total_restaurants: restaurants.length, note };
 }
 
@@ -253,7 +254,8 @@ export async function placeOrder(userId: string, a: { confirmation_id: string; a
 export function statusAt(placedAt: Date, cancelledAt: Date | null, now = new Date()): Status {
   if (cancelledAt) return 'CANCELLED';
   const step = Number(process.env.ORDER_STEP_SECONDS ?? 45) * 1000;
-  return STATUSES[Math.min(STATUSES.length - 1, Math.floor((now.getTime() - placedAt.getTime()) / step))];
+  // The database stamps placed_at, so it can be a few ms ahead of this clock: never go below the first status.
+  return STATUSES[Math.max(0, Math.min(STATUSES.length - 1, Math.floor((now.getTime() - placedAt.getTime()) / step)))];
 }
 
 async function readOrder(q: Q, userId: string, orderId?: string) {

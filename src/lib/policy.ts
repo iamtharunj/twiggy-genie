@@ -14,14 +14,14 @@ const ALIASES: Record<string, Allergen[]> = {
   peanuts: ['peanut'], groundnut: ['peanut'], groundnuts: ['peanut'], moongphali: ['peanut'],
   nuts: ['peanut', 'tree_nut'], nut: ['peanut', 'tree_nut'], 'tree nuts': ['tree_nut'], 'tree nut': ['tree_nut'],
   cashew: ['tree_nut'], cashews: ['tree_nut'], almond: ['tree_nut'], almonds: ['tree_nut'],
-  prawn: ['shellfish'], prawns: ['shellfish'], shrimp: ['shellfish'], crab: ['shellfish'],
+  seafood: ['shellfish'], 'मूंगफली': ['peanut'], 'दूध': ['dairy'], 'अंडा': ['egg'], prawn: ['shellfish'], prawns: ['shellfish'], shrimp: ['shellfish'], crab: ['shellfish'],
 };
 
 /** Maps what people type to the dataset's allergen names; null if we cannot honour it. */
 export function toAllergens(word: string): Allergen[] | null {
-  const w = word.trim().toLowerCase().replace(/_/g, ' ');
+  const w = word.trim().toLowerCase().replace(/[_-]/g, ' ');
   if ((ALLERGENS as readonly string[]).includes(w.replace(' ', '_'))) return [w.replace(' ', '_') as Allergen];
-  return ALIASES[w] ?? null;
+  return Object.hasOwn(ALIASES, w) ? ALIASES[w] : null;
 }
 
 export type Profile = { diet: Diet; allergens: string[] };

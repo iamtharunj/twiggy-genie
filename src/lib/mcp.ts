@@ -10,7 +10,7 @@ export function mcpServer(userId: string, source: string) {
   for (const t of TOOLS) {
     server.registerTool(
       t.name,
-      { title: t.title, description: t.description, inputSchema: t.input, outputSchema: t.output, annotations: { readOnlyHint: !!t.readOnly, destructiveHint: t.name === 'cancel_order' } },
+      { title: t.title, description: t.description, inputSchema: t.input.strict(), outputSchema: t.output, annotations: { readOnlyHint: !!t.readOnly, destructiveHint: t.name === 'cancel_order' } },
       async (args: unknown) => {
         const r = await callTool(userId, t.name, args, source);
         return r.ok
