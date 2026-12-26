@@ -1,6 +1,7 @@
 // Genie's ordering gate, with no model: what a "yes" does and does not do.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { db } from '../src/lib/db.ts';
 import { createUser } from '../src/lib/auth.ts';
 import { chat, type AgentEvent } from '../src/lib/agent.ts';
@@ -56,5 +57,24 @@ test('a new allergy voids the bill', async () => {
   const u = await withBill(5000);
   await say(u, 'I am allergic to peanuts');
   await say(u, 'yes');
+  assert.equal(await orders(u), 0);
+});
+
+test('if the model dies after preparing a bill, the bill is still shown before any yes can count', async () => {
+  const u = await withBill(5000);
+  await db().query('delete from messages where user_id=$1', [u]);
+  let step = 0;
+  const model = new MockLanguageModelV4({
+    doStream: async () => {
+      if (step++) throw new Error('rate limited');
+      return { stream: simulateReadableStream({ chunks: [
+        { type: 'tool-call', toolCallId: '1', toolName: 'preview_order', input: '{}' },
+        { type: 'finish', finishReason: { unified: 'tool-calls', raw: 'tool' }, usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } } },
+      ] as any }) };
+    },
+  });
+  const events: AgentEvent[] = [];
+  await chat(u, 'show me the bill', (e) => events.push(e), [{ name: 'mock', model }]);
+  assert.match(events.map((e) => (e.type === 'text' ? e.delta : '')).join(''), /1 × .+ from .+\.\nReply "yes" to place this order/);
   assert.equal(await orders(u), 0);
 });

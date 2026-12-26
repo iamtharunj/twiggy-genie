@@ -63,6 +63,7 @@ sequenceDiagram
 | Confirmation | A retry creates a second order | Unique `preview_id` on orders; test with 10 simultaneous calls |
 | Genie yes | "yes, but change it" places | Only a message that is nothing but agreement counts; tested |
 | Model | Claims something it did not do | Bill and order messages come from tool results; the cart panel reads the database |
+| Model connection | Drops after the bill is prepared, and a later yes orders something unseen | The bill text is written by code and shown even then; tested with a failing fake model |
 | Fallback model | Quota quietly exhausted | Each reply records which model answered |
 | MCP clients | Old and new protocol versions differ | `scripts/smoke.ts` runs both against the server |
 
