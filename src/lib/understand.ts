@@ -41,3 +41,17 @@ export function tighterDiet(current: Diet, stated: Diet | null): Diet {
   const rank: Record<Diet, number> = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
   return stated && rank[stated] > rank[current] ? stated : current;
 }
+
+export type Shown = { id: string; name: string; price: number; dish?: string; restaurant?: string };
+
+/** The dishes a reply actually offered, in the order it listed them, so "the first one" means the first one on screen. */
+export function shownInReply(found: Shown[], reply: string): Shown[] {
+  const plain = (s: string) => s.toLowerCase().replace(/\*|\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  const out: Shown[] = [];
+  for (const line of reply.split('\n').map(plain)) {
+    const here = found.filter((f) => line.includes(plain(f.dish ?? f.name)));
+    const hit = here.find((f) => f.restaurant && line.includes(plain(f.restaurant))) ?? here[0];
+    if (hit && !out.some((o) => o.id === hit.id)) out.push(hit);
+  }
+  return (out.length ? out : found).slice(0, 5);
+}

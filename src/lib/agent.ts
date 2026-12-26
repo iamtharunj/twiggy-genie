@@ -9,7 +9,7 @@ import { jsonSchema, stepCountIs, streamText, tool, type ModelMessage, type Tool
 import { db } from './db.ts';
 import { getUser, viewCart, listOrders, type User } from './commerce.ts';
 import { mcpServer } from './mcp.ts';
-import { isNo, isYes, statedRestrictions, tighterDiet } from './understand.ts';
+import { isNo, isYes, shownInReply, statedRestrictions, tighterDiet, type Shown } from './understand.ts';
 
 export type AgentEvent =
   | { type: 'notice'; text: string }
@@ -18,21 +18,28 @@ export type AgentEvent =
   | { type: 'done'; model: string; tokens: number };
 type Emit = (e: AgentEvent) => void;
 
-type Pending = { confirmation_id: string; total: number; needs_second: boolean; asked_again?: boolean };
-type Meta = { pending?: Pending; shown?: { id: string; name: string; price: number }[] };
+type Pending = { confirmation_id: string; total: number; needs_second: boolean; asked_again?: boolean; bill?: string };
+type Meta = { pending?: Pending; shown?: Shown[] };
 
 export function models() {
-  const list: { name: string; model: Parameters<typeof streamText>[0]['model'] }[] = [];
+  const list: { name: string; model: Parameters<typeof streamText>[0]['model']; nullable?: boolean }[] = [];
   if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     const id = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
     list.push({ name: id, model: createGoogleGenerativeAI()(id) });
   }
   if (process.env.GROQ_API_KEY) {
     const id = process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b';
-    list.push({ name: id, model: createGroq()(id) });
+    // Groq's models send null for fields they leave out, and Groq rejects that unless the schema allows it.
+    list.push({ name: id, model: createGroq()(id), nullable: true });
   }
   return list;
 }
+
+const allowNull = (schema: any) => ({
+  ...schema,
+  properties: Object.fromEntries(Object.entries(schema.properties ?? {}).map(([k, v]) => [k, schema.required?.includes(k) ? v : { anyOf: [v, { type: 'null' }] }])),
+});
+const dropNulls = (args: object) => Object.fromEntries(Object.entries(args).filter(([, v]) => v !== null));
 
 async function connect(userId: string) {
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -128,28 +135,27 @@ export async function chat(userId: string, text: string, emit: Emit): Promise<vo
 
     const meta: Meta = {};
     let reply = '';
-    const tools: ToolSet = {};
-    for (const t of (await client.listTools()).tools) {
-      if (t.name === 'place_order') continue;
-      tools[t.name] = tool({
-        description: t.description,
-        inputSchema: jsonSchema(t.inputSchema as Parameters<typeof jsonSchema>[0]),
-        execute: async (args) => {
-          const r = await call(client, t.name, args as Record<string, unknown>, emit);
-          if (r.ok) remember(meta, t.name, r.result);
-          if (!r.ok) return { error: r.text };
-          // The model needs the bill, not where the user lives.
-          const { deliver_to: _, ...safe } = r.result as Record<string, unknown>;
-          return safe;
-        },
-      });
-    }
+    const listed = (await client.listTools()).tools.filter((t) => t.name !== 'place_order');
+    const toolsFor = (nullable?: boolean): ToolSet => Object.fromEntries(listed.map((t) => [t.name, tool({
+      description: t.description,
+      inputSchema: jsonSchema((nullable ? allowNull(t.inputSchema) : t.inputSchema) as Parameters<typeof jsonSchema>[0]),
+      execute: async (args) => {
+        const r = await call(client, t.name, dropNulls(args as object), emit);
+        if (!r.ok) return { error: r.text };
+        remember(meta, t.name, r.result);
+        // The model needs the bill, not where the user lives.
+        const { deliver_to: _, ...safe } = r.result as Record<string, unknown>;
+        return safe;
+      },
+    })]));
 
     let acted = false;
     for (const m of models()) {
       try {
         const result = streamText({
-          model: m.model, system: systemPrompt(u, cart, last.shown, past), messages, tools,
+          model: m.model, system: systemPrompt(u, cart, last.shown, past), messages, tools: toolsFor(m.nullable),
+          // After five tool rounds it must answer: a search that finds nothing used to loop to the limit.
+          prepareStep: ({ stepNumber }) => (stepNumber >= 5 ? { toolChoice: 'none' as const } : undefined),
           stopWhen: stepCountIs(8), maxRetries: 1, temperature: 0.2, abortSignal: AbortSignal.timeout(25_000),
           onError: () => {},
         });
@@ -160,11 +166,13 @@ export async function chat(userId: string, text: string, emit: Emit): Promise<vo
         }
         const usage = await result.totalUsage;
         if (meta.pending) {
-          const line = `\n\nReply "yes" to place this order (₹${meta.pending.total}).`;
+          // Written by code, so the user always sees what a yes will buy.
+          const line = `\n\n${meta.pending.bill}\nReply "yes" to place this order (₹${meta.pending.total}).`;
           reply += line;
           emit({ type: 'text', delta: line });
         }
-        if (!reply.trim()) { reply = 'Done. Anything else?'; emit({ type: 'text', delta: reply }); }
+        if (!reply.trim()) { reply = 'I could not find a match for that with your diet and allergens. Try another dish or a higher price.'; emit({ type: 'text', delta: reply }); }
+        if (meta.shown) meta.shown = shownInReply(meta.shown, reply);
         return finish(reply, meta, m.name, usage.totalTokens ?? 0);
       } catch (e) {
         console.error('model failed', m.name, e instanceof Error ? e.message.slice(0, 200) : e);
@@ -185,8 +193,8 @@ export async function chat(userId: string, text: string, emit: Emit): Promise<vo
 /** Keeps what later turns need: the dishes on screen and the bill awaiting a yes. */
 function remember(meta: Meta, name: string, result: unknown) {
   const r = result as Record<string, any>;
-  if (name === 'search_restaurants') meta.shown = r.restaurants.slice(0, 3).flatMap((x: any) => x.dishes.slice(0, 2).map((d: any) => ({ id: d.id, name: `${d.name} (${x.name})`, price: d.price })));
-  if (name === 'preview_order') meta.pending = { confirmation_id: r.confirmation_id, total: r.total, needs_second: r.needs_second_confirmation };
+  if (name === 'search_restaurants') meta.shown = [...(meta.shown ?? []), ...r.restaurants.flatMap((x: any) => x.dishes.map((d: any) => ({ id: d.id, name: `${d.name} (${x.name})`, dish: d.name, restaurant: x.name, price: d.price })))];
+  if (name === 'preview_order') meta.pending = { confirmation_id: r.confirmation_id, total: r.total, needs_second: r.needs_second_confirmation, bill: `${r.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ')} from ${r.restaurant.name}.` };
   else if (name === 'add_to_cart' || name === 'remove_from_cart') delete meta.pending;
 }
 
@@ -204,13 +212,14 @@ async function fallback(client: Client, last: Meta, text: string, emit: Emit, sa
   }
   const price = /(?:under|below|within|₹|rs\.?)\s*(\d{2,5})/.exec(t)?.[1];
   const minutes = /(\d{2,3})\s*(?:min|minutes)/.exec(t)?.[1];
-  const word = ['biryani', 'dosa', 'idli', 'paneer', 'chicken', 'thali', 'noodles', 'rice', 'paratha', 'chaat', 'salad', 'fish', 'egg', 'vada', 'pav'].find((w) => t.includes(w));
+  const words = ['biryani', 'dosa', 'idli', 'paneer', 'chicken', 'thali', 'noodles', 'rice', 'paratha', 'chaat', 'salad', 'fish', 'egg', 'vada', 'pav'].filter((w) => new RegExp(`\\b${w}`).test(t));
   const r = await call(client, 'search_restaurants', {
-    ...(word ? { query: word } : {}), ...(price ? { max_price: Number(price) } : {}), ...(minutes ? { max_eta_minutes: Number(minutes) } : {}),
+    ...(words.length ? { query: words.join(' ') } : {}), ...(price ? { max_price: Number(price) } : {}), ...(minutes ? { max_eta_minutes: Number(minutes) } : {}),
     ...(/spicy|teekha|karam/.test(t) ? { min_spice: 3 } : {}), ...(/dessert|sweet|meetha/.test(t) ? { cuisine: 'Desserts' } : {}), ...(/chinese/.test(t) ? { cuisine: 'Chinese' } : {}),
   }, emit);
   const meta: Meta = {};
   if (r.ok) remember(meta, 'search_restaurants', r.result);
-  const list = meta.shown?.slice(0, 3).map((d, i) => `${i + 1}. ${d.name}, ₹${d.price}`).join('\n');
+  meta.shown = meta.shown?.slice(0, 3);
+  const list = meta.shown?.map((d, i) => `${i + 1}. ${d.name}, ₹${d.price}`).join('\n');
   return say(list ? `My language model is busy, so this is a plain search:\n${list}\nReply with a number to add it.` : 'Nothing matches that with your diet and allergens. Try another dish or a higher price.', meta);
 }

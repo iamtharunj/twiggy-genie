@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ALLERGENS, DIETS, dishBlocks, toAllergens, isWithinHours } from '../src/lib/policy.ts';
-import { isNo, isYes, statedRestrictions, tighterDiet } from '../src/lib/understand.ts';
+import { isNo, isYes, shownInReply, statedRestrictions, tighterDiet } from '../src/lib/understand.ts';
 
 const dishes = JSON.parse(readFileSync(new URL('../data/dishes.json', import.meta.url), 'utf8'));
 
@@ -48,4 +48,13 @@ test('opening hours across midnight, in IST', () => {
   assert.ok(isWithinHours('18:00-02:00', ist(1)));
   assert.ok(!isWithinHours('18:00-02:00', ist(12)));
   assert.ok(isWithinHours('10:00-23:00', ist(12)));
+});
+
+test('"the first one" follows the reply, not the search result', () => {
+  const found = [
+    { id: 'a', name: 'Pani Puri (X)', dish: 'Pani Puri (Regular)', restaurant: 'X', price: 1 },
+    { id: 'b', name: 'Chicken Kathi Roll (Y)', dish: 'Chicken Kathi Roll', restaurant: 'Y', price: 2 },
+    { id: 'c', name: 'Pani Puri (Z)', dish: 'Pani Puri', restaurant: 'Z', price: 3 },
+  ];
+  assert.deepEqual(shownInReply(found, '1. **Chicken Kathi Roll** - Y\n2. Pani Puri from Z').map((d) => d.id), ['b', 'c']);
 });
