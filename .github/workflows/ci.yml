@@ -1,0 +1,33 @@
+name: checks
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: pass, POSTGRES_DB: twiggy }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:pass@localhost:5432/twiggy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node scripts/check-secrets.mjs
+      - run: npm run seed
+      - run: npm test
+      - run: npm run build
+      - run: npm run typecheck
+      - name: Real MCP client against the built server
+        run: |
+          npx next start -p 3000 &
+          for i in $(seq 1 30); do curl -sf localhost:3000/api/health && break; sleep 2; done
+          node scripts/smoke.ts

@@ -56,7 +56,7 @@ function systemPrompt(u: User, cart: Awaited<ReturnType<typeof viewCart>>, shown
   const hour = new Date(Date.now() + 330 * 60_000).getUTCHours();
   const meal = hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 19 ? 'snack' : hour < 23 ? 'dinner' : 'late night';
   return `You are Genie, the ordering assistant of Twiggy, a food delivery app in India.
-User: ${u.name}, ${u.city}. Diet: ${u.diet}. Allergens to avoid: ${u.allergens.join(', ') || 'none'}. Default budget: ₹${u.budget}. It is ${meal} time in India.
+User lives in ${u.city}. Diet: ${u.diet}. Allergens to avoid: ${u.allergens.join(', ') || 'none'}. Default budget: ₹${u.budget}. It is ${meal} time in India.
 Cart now (server truth): ${cart.items.length ? `${cart.restaurant?.name}: ${cart.items.map((i) => `${i.quantity} x ${i.name} [${i.dish_id}] ₹${i.price}`).join('; ')}. Total ₹${cart.total}` : 'empty'}.
 ${shown?.length ? `Dishes you showed last: ${shown.map((d, i) => `${i + 1}. ${d.name} [${d.id}] ₹${d.price}`).join('; ')}.` : ''}
 ${past ? `Recent orders (for "my usual"): ${past}.` : ''}
@@ -129,7 +129,10 @@ export async function chat(userId: string, text: string, emit: Emit): Promise<vo
         execute: async (args) => {
           const r = await call(client, t.name, args as Record<string, unknown>, emit);
           if (r.ok) remember(meta, t.name, r.result);
-          return r.ok ? r.result : { error: r.text };
+          if (!r.ok) return { error: r.text };
+          // The model needs the bill, not where the user lives.
+          const { deliver_to: _, ...safe } = r.result as Record<string, unknown>;
+          return safe;
         },
       });
     }

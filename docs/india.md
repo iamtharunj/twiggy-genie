@@ -1,0 +1,22 @@
+# Built for Indian conditions
+
+The questions a reviewer is likely to ask, the answer, and whether it is built.
+
+| Question | Answer in the architecture |
+|---|---|
+| People mix Hindi and English. Does it cope? | The model replies in the user's language and script. A yes or a no is read by code in English, Hinglish, Hindi and Tamil (`src/lib/understand.ts`). Allergy words include `moongphali`, `doodh`, `anda`, `maida`. No native speaker has reviewed these lists. |
+| Veg, Jain and eggetarian are not preferences | They are hard rules in server code, applied on search, add, preview and place. A diet stated in chat can only make the profile stricter. |
+| Allergies | Seven allergens in the menu data. An allergen we do not know is refused when the profile is made, never ignored. There is no ingredient list, so we never call a dish safe. |
+| Mobile networks drop. Will I be charged twice? | The confirmation id is single use. Sending `place_order` again returns the same order. Ten simultaneous sends create one order (`test/commerce.test.ts`). |
+| Who approved the order? | In Genie, code requires a plain "yes" to the bill shown in the previous turn; "yes but…" is not a yes. Over ₹2,000 or over budget needs two. Over MCP the server can require a preview, but it cannot prove the outside assistant asked its user. |
+| Payments, UPI, cash | No payment is taken. Orders are treated as cash on delivery. UPI would be a separate human step after the confirmation. |
+| What does it cost per order? | Runs on free plans. A yes, a no and the order itself use no model. See `docs/eval-results.md` for measured tokens per turn. |
+| The free model is slow or out of quota | A second provider is tried; if both fail, a rules search still lets the user order. |
+| Dinner rush | Stateless functions and one Postgres. A user's requests are serialised by a row lock, so different users do not wait for each other. Not load tested. |
+| Distance from India | App and database are both in Singapore, so the many database calls stay local. Mumbai would be closer for users; we did not measure it. |
+| Low-end phones and slow data | Web app with no UI library or images from third parties; replies stream. |
+| Personal data (DPDP Act) | Passwords are salted and hashed, tokens stored only as hashes. Chat text, diet, allergens and city **do** go to Google or Groq, outside India; name and address are not sent. A real launch needs consent wording, a retention period and erasure. Not built. |
+| Menu text that tries to instruct the AI | Restaurant descriptions never leave the database through any tool. The model cannot place orders at all. |
+
+## Delivery time
+`longest prep time + straight-line distance × 1.4 × 3 minutes per km`. The data has no roads, traffic or customer address, so these two numbers are assumptions, set by `MINUTES_PER_KM`. Without a saved location the city centre is used and the bill says so.
