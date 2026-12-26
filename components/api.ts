@@ -1,5 +1,5 @@
 export type User = { name: string; email: string | null; diet: string; allergens: string[]; city: string; address: string | null; lat: number | null; lng: number | null; budget: number };
-export type Line = { dish_id: string; name: string; price: number; quantity: number; line_total: number; allergens?: string[] };
+export type Line = { dish_id: string; name: string; price: number; quantity: number; line_total: number; allergens?: string[]; veg_type?: string };
 export type Cart = { restaurant: { id: string; name: string } | null; items: Line[]; total: number; budget: number; over_budget: boolean; eta_minutes: number | null };
 export type Bill = Cart & { confirmation_id: string; deliver_to: string; warnings: string[] };
 export type Order = { order_id: string; status: string; restaurant: string; items: Line[]; total: number; eta_minutes: number; placed_at: string };

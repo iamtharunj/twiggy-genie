@@ -44,7 +44,7 @@ export function CartSheet({ user, cart, orders, error, refresh }: Props) {
   const line = (i: Line) => (
     <li key={i.dish_id}>
       <div>
-        <p>{vegOnly && <Mark type="veg" />} {i.name}</p>
+        <p>{i.veg_type ? <Mark type={i.veg_type === 'egg' ? 'egg' : i.veg_type === 'veg' ? 'veg' : 'nonveg'} /> : vegOnly && <Mark type="veg" />} {i.name}</p>
         <p className="hint">{rupee(i.price)}{i.allergens?.length ? ` · contains ${i.allergens.join(', ').replace(/_/g, ' ')}` : ''}</p>
       </div>
       <div className="qty">

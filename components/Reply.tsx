@@ -67,7 +67,7 @@ export function BillCard({ bill, veg, children }: { bill: Bill; veg: (id: string
       <ul>
         {bill.items.map((i) => (
           <li key={i.dish_id}>
-            <span>{veg(i.dish_id) && <Mark type={veg(i.dish_id)!} />} {i.quantity} × {i.name}</span>
+            <span>{(i.veg_type ?? veg(i.dish_id)) && <Mark type={(i.veg_type ?? veg(i.dish_id)) as 'veg'} />} {i.quantity} × {i.name}</span>
             <span>{rupee(i.line_total)}</span>
           </li>
         ))}
