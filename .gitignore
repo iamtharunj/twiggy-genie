@@ -9,5 +9,6 @@ node_modules/
 next-env.d.ts
 *.pdf
 *.zip
-research/pdfs/
-research/dataset/
+research/
+docs/interview-qa.md
+docs/lessons.md

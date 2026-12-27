@@ -83,4 +83,4 @@ sequenceDiagram
 ## Limits
 No payment, no real delivery, no real traffic data, load tested with only 25 people at once, one address per user, one database for development and the live site, and an outside assistant's claim that its user agreed cannot be verified.
 
-What we tried on the live system: [`docs/field-test.md`](docs/field-test.md). Research behind these choices: [`research/`](research/EXECUTIVE_RESEARCH_REPORT.md). Where it differs from the official brief: [`research/BRIEF_CHECK.md`](research/BRIEF_CHECK.md).
+What we tried on the live system: [`docs/field-test.md`](docs/field-test.md).

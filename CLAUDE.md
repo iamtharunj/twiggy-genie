@@ -5,8 +5,8 @@
 India AI Open, Round 2, AI Engineer track. Food ordering for India: a Commerce API, a remote MCP server at `/mcp`, and Genie, a chat app that uses the same MCP tools. Submission closes 27 Dec 2026, 11:59 PM IST.
 
 - Live: https://twiggy-genie-chi-neon.vercel.app
-- Why it is built this way: `ARCHITECTURE.md`. Questions we expect: `docs/interview-qa.md`. Indian conditions: `docs/india.md`. Test numbers: `docs/eval-results.md`, `docs/field-test.md`.
-- `research/` is the study done before the official brief arrived. Where they differ, the brief wins (`research/BRIEF_CHECK.md`).
+- Why it is built this way: `ARCHITECTURE.md`. Indian conditions: `docs/india.md`. Test numbers: `docs/eval-results.md`, `docs/field-test.md`.
+- `research/`, `docs/interview-qa.md` and `docs/lessons.md` are private working files, kept out of git on purpose. Do not add them back.
 
 ## Promises that must never break
 1. No dish outside a person's diet, or with an allergen they avoid, enters a cart or an order. `dishBlocks` in `src/lib/policy.ts` decides, `checkOrderable` in `src/lib/commerce.ts` applies it.
