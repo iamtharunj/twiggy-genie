@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { db, tx, type Q } from './db.ts';
+import { flavoursOf, readFlavours, type Flavour } from './flavour.ts';
 import { dishBlocks, etaMinutes, isWithinHours, SECOND_CONFIRM_ABOVE, type Diet } from './policy.ts';
 
 export class AppError extends Error {
@@ -63,11 +64,14 @@ function checkOrderable(u: User, r: Restaurant, d: Dish) {
 
 export type SearchArgs = {
   query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number; max_eta_minutes?: number;
-  min_spice?: number; max_spice?: number; exclude_allergens?: string[]; limit?: number;
+  min_spice?: number; max_spice?: number; exclude_allergens?: string[]; flavours?: Flavour[]; limit?: number;
 };
 
+type Found = Pick<Dish, 'id' | 'name' | 'price' | 'veg_type' | 'spice_level' | 'rating' | 'allergens'> & { flavours: Flavour[]; eta_minutes: number };
+type SearchResult = { city: string; total_restaurants: number; note?: string; restaurants: { id: string; name: string; cuisine: string; rating: number; eta_minutes: number; matching_dishes: number; dishes: Found[] }[] };
+
 /** Only dishes this user may actually order are returned, grouped by open restaurant. */
-export async function search(userId: string, a: SearchArgs) {
+export async function search(userId: string, a: SearchArgs): Promise<SearchResult> {
   const u = await getUser(userId);
   const rows = (await db().query(
     `select d.*, to_jsonb(r.*) - 'description' as r from dishes d join restaurants r on r.id=d.restaurant_id
@@ -95,7 +99,19 @@ export async function search(userId: string, a: SearchArgs) {
   // "biryani" means a dish called biryani. Only when there is none, look at restaurant and cuisine names,
   // so that "Biryani Express" does not put pani puri at the top of a biryani search.
   const byDish = ok.filter((d) => has(d.name));
-  const matches = byDish.length ? byDish : ok;
+  const named = byDish.length ? byDish : ok;
+  // An assistant that sends "crispy sweet" as a dish name means the taste.
+  const tastes = named.length || closedSkipped ? [] : readFlavours(a.query ?? '');
+  if (tastes.length) {
+    const rest = words.filter((w) => !readFlavours(w).length && !/^(?:and|or|something|dish|food|snack|item)$/.test(w)).join(' ');
+    return search(userId, { ...a, query: rest || undefined, flavours: [...new Set([...(a.flavours ?? []), ...tastes])] });
+  }
+
+  // All the tastes asked for, else some of them, else the dishes without them: say which, and never leave nothing to pick.
+  const want = a.flavours ?? [];
+  const hits = (name: string) => want.filter((f) => flavoursOf(name).includes(f)).length;
+  const most = Math.max(0, ...named.map((d) => hits(d.name)));
+  const matches = most ? named.filter((d) => (most === want.length ? hits(d.name) === most : hits(d.name))) : named;
   const found = new Map<string, { r: Restaurant; dishes: Dish[] }>();
   for (const d of matches) (found.get(d.restaurant_id) ?? found.set(d.restaurant_id, { r: d.r, dishes: [] }).get(d.restaurant_id)!).dishes.push(d);
   const restaurants = [...found.values()]
@@ -104,13 +120,22 @@ export async function search(userId: string, a: SearchArgs) {
       eta_minutes: etaMinutes(Math.min(...dishes.map((d) => d.prep_minutes)), r, home(u)),
       matching_dishes: dishes.length,
       dishes: dishes.filter((d, i) => dishes.findIndex((x) => x.name === d.name) === i).slice(0, 4).map((d) => ({
-        id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens,
+        id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens, flavours: flavoursOf(d.name),
         eta_minutes: etaMinutes(d.prep_minutes, r, home(u)),
       })),
     }))
     .sort((x, y) => y.rating - x.rating || x.eta_minutes - y.eta_minutes);
+  // No dish is both bitter and crispy: put the best of each in front, so the choice shows both.
+  if (most && most < want.length) for (const f of [...want].reverse()) {
+    const at = restaurants.findIndex((r) => r.dishes.some((d) => d.flavours.includes(f)));
+    if (at < 0) continue;
+    const [r] = restaurants.splice(at, 1);
+    r.dishes.sort((x, y) => Number(y.flavours.includes(f)) - Number(x.flavours.includes(f)));
+    restaurants.unshift(r);
+  }
+  const missing = want.filter((f) => !named.some((d) => flavoursOf(d.name).includes(f)));
   const note = restaurants.length
-    ? (words.length && !byDish.length ? `No dish you can order is called "${a.query}"; these match the restaurant or cuisine name instead.` : undefined)
+    ? (most < want.length ? `No dish the user can order is ${want.join(' and ')}${a.query ? ` for "${a.query}"` : ''}. ${missing.length ? `Nothing here is ${missing.join(' or ')}. ` : ''}${most ? 'These have part of it; say which part each one has.' : 'These are without that taste; say so.'}` : words.length && !byDish.length ? `No dish you can order is called "${a.query}"; these match the restaurant or cuisine name instead.` : undefined)
     : closedSkipped ? 'Only closed restaurants match.' : `Nothing in ${u.city} matches all of: ${a.query ? `"${a.query}", ` : ''}your diet, your allergens and these filters. Say so and offer to relax a filter (never the diet or allergens).`;
   return { city: u.city, restaurants: restaurants.slice(0, a.limit ?? 8), total_restaurants: restaurants.length, note };
 }
@@ -125,7 +150,7 @@ export async function menu(userId: string, restaurant: string) {
     restaurant: { id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, open_hours: r.open_hours, taking_orders: !closedReason(r) && r.city === u.city },
     dishes: dishes.map((d) => {
       const blocked = dishBlocks(u, d);
-      return { id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, jain_friendly: d.jain_friendly, spice_level: d.spice_level, allergens: d.allergens, prep_minutes: d.prep_minutes, rating: d.rating, allowed: blocked.length === 0, blocked_because: blocked };
+      return { id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, jain_friendly: d.jain_friendly, spice_level: d.spice_level, flavours: flavoursOf(d.name), allergens: d.allergens, prep_minutes: d.prep_minutes, rating: d.rating, allowed: blocked.length === 0, blocked_because: blocked };
     }),
   };
 }
@@ -247,7 +272,7 @@ export async function groupView(code: string, friend: Omit<Friend, 'name'>) {
     host: host.name.split(' ')[0], city: host.city, restaurant: r?.name ?? null, open: !!r && !closedReason(r),
     items: view.items.map((i) => ({ name: i.name, quantity: i.quantity, veg_type: i.veg_type, added_by: i.added_by ?? [] })),
     dishes: dishes.filter((d) => !dishBlocks(host, d).length && !dishBlocks(friend, d).length)
-      .map((d) => ({ id: d.id, dish: d.name, restaurant: r!.name, price: d.price, veg_type: d.veg_type, spice: d.spice_level, rating: d.rating, allergens: d.allergens })),
+      .map((d) => ({ id: d.id, dish: d.name, restaurant: r!.name, price: d.price, veg_type: d.veg_type, spice: d.spice_level, flavours: flavoursOf(d.name), rating: d.rating, allergens: d.allergens })),
   };
 }
 export async function groupAdd(code: string, dishId: string, friend: Friend) {

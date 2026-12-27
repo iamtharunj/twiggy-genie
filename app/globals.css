@@ -153,6 +153,8 @@ legend .hint { font-weight: 400; }
 /* a finger leaves "hover" behind on the card it tapped */
 @media (hover: none) { .dishes button:hover:not(:disabled, :active) { transform: none; box-shadow: none; } .dishes button:hover:not(:disabled) img { transform: none; } }
 .dishes .num { position: absolute; top: 12px; left: 14px; font-weight: 700; color: var(--muted); }
+.dishes .taste::first-letter { text-transform: uppercase; }
+
 .dishes .name { font-weight: 650; line-height: 1.2; }
 .facts { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .92rem; font-variant-numeric: tabular-nums; }
 .dishes .add { margin-top: auto; align-self: stretch; text-align: center; font-weight: 650; border-radius: 999px; background: var(--marigold); padding: 8px; transform: translateY(6px); }

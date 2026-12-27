@@ -1,5 +1,6 @@
 // What code reads by itself, with no model: consent, restrictions, short commands, and simple searches.
 // Facts that move money or protect someone are never left to a model.
+import { readFlavours } from './flavour.ts';
 import { toAllergens, type Diet } from './policy.ts';
 
 const tidy = (s: string) => s.toLowerCase().replace(/[.!,।]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -106,6 +107,12 @@ export function parseSearch(text: string): ParsedSearch {
     const cuisine = !place && CUISINES.find(([re]) => re.test(t))?.[1];
     if (cuisine) args.cuisine = cuisine;
   }
+  // "sweet" alone is a dessert and "light" alone a healthy kitchen; "sweet and crispy" can come from any kitchen.
+  const flavours = /\b(?:from|at)\s+[A-Z]/.test(text) ? [] : readFlavours(text);
+  if (flavours.some((f) => f !== 'sweet' && f !== 'light')) {
+    args.flavours = flavours;
+    if (!/dessert|mithai/.test(t) && flavours.some((f) => f === 'sweet' || f === 'light')) delete args.cuisine;
+  }
   const price = (/(?:under|below|within|less than|up ?to|max(?:imum)?|₹|rs\.?|inr)\s*₹?\s*(\d{2,5})(?!\s*(?:min|मिनट|நிமி))/.exec(t) ?? /(\d{2,5})\s*(?:ke andar|ke under|se kam|tak\b|rupees|rupaye|rs\b|के अंदर|से कम|तक|रुपये|ரூபாய்|க்குள்)/.exec(t))?.[1];
   if (price) args.max_price = Number(price);
   const minutes = /(\d{1,3})\s*(?:min|मिनट|நிமி)/.exec(t)?.[1];
@@ -123,7 +130,7 @@ export function parseSearch(text: string): ParsedSearch {
 
 // ---------------------------------------------------------------- what is on screen
 
-export type Shown = { id: string; dish: string; restaurant: string; price: number; veg_type?: string; spice?: number; rating?: number; minutes?: number; allergens?: string[] };
+export type Shown = { id: string; dish: string; restaurant: string; price: number; veg_type?: string; spice?: number; rating?: number; minutes?: number; allergens?: string[]; flavours?: string[] };
 
 const plain = (s: string) => s.toLowerCase().replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
 const base = (s: string) => plain(s).replace(/ ?\([^)]*\)/g, '');

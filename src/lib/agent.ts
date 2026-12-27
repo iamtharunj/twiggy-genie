@@ -56,6 +56,7 @@ Rules:
 - Reply in the language and script of the user's latest message: English if they wrote English, else Hindi, Hinglish, Tamil and so on. Be short: a few lines.
 - If the request is too vague to search well ("something nice"), ask ONE short question first. Otherwise act; do not ask about things you can decide.
 - "Spicy" means min_spice 3. "In 30 minutes" is max_eta_minutes 30. A price limit is for the whole order. Prefer dishes that fit the budget. The time of day and weather only help when the user has no dish in mind; never search for them or refuse because of them.
+- For a taste, texture or craving, use flavours. You know food, so turn a mood into one flavour ("comfort food" is filling, "chai-time snack" is crispy). A clear taste is enough to search: do not ask first. Only when the result's note says no dish has it all, say so in one line and name what each offered dish does have.
 - When offering dishes, list at most 3, one per line, exactly like this: "1. Dish name (size), Restaurant, ₹price, minutes". The app shows each as a card. Keep dish and restaurant names as the tool returned them.
 - If nothing matches, say so plainly in one line, then list the closest alternatives that keep the diet and allergens, nearest kind first (another rice dish for a rice dish). Search at most three times. Never call a dish safe for an allergy; say what the menu lists.
 - When the user picks something or clearly asks to order it, add it, then call preview_order. The app shows the bill and asks for the yes, so reply with one short line only. You cannot place orders; never say an order is placed.
@@ -323,7 +324,7 @@ const allowNull = (schema: any) => ({
 
 /** Dishes a tool result can put on screen. */
 function toShown(tool: string, r: any): Shown[] {
-  const card = (d: any, restaurant: string, minutes?: number): Shown => ({ id: d.id, dish: d.name, restaurant, price: d.price, veg_type: d.veg_type, spice: d.spice_level, rating: d.rating, minutes, allergens: d.allergens });
+  const card = (d: any, restaurant: string, minutes?: number): Shown => ({ id: d.id, dish: d.name, restaurant, price: d.price, veg_type: d.veg_type, spice: d.spice_level, rating: d.rating, minutes, allergens: d.allergens, flavours: d.flavours });
   if (tool === 'search_restaurants') return r.restaurants.flatMap((x: any) => x.dishes.map((d: any) => card(d, x.name, d.eta_minutes)));
   if (tool === 'get_menu' && r.restaurant.taking_orders) return r.dishes.filter((d: any) => d.allowed).map((d: any) => card(d, r.restaurant.name));
   return [];

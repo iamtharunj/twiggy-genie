@@ -36,6 +36,30 @@ test('diet, allergen, closed restaurant and other-city dishes are refused', asyn
   assert.equal((await run(u, 'add_to_cart', { dish_id: 'D0001', price: 1 })).code, 'BAD_INPUT');
 });
 
+test('search by taste: all of it, part of it, or an honest note; never past an allergy', async () => {
+  const u = await user();
+  const names = (r: any) => r.restaurants.flatMap((x: any) => x.dishes) as { name: string; flavours: string[]; allergens: string[] }[];
+  const both = await run(u, 'search_restaurants', { flavours: ['sweet', 'crunchy'] });
+  assert.ok(names(both).length && names(both).every((d) => d.flavours.includes('sweet') && d.flavours.includes('crispy')));
+  assert.equal(both.note, undefined);
+  // an assistant that puts the taste in the dish name
+  assert.deepEqual(names(await run(u, 'search_restaurants', { query: 'something crispy and sweet' })), names(both));
+
+  // the only bitter dish has egg in it, so a vegetarian is told, not offered it
+  const veg = await run(u, 'search_restaurants', { flavours: ['bitter', 'crispy'] });
+  assert.match(veg.note, /Nothing here is bitter/);
+  assert.ok(names(veg).length && names(veg).every((d) => d.flavours.includes('crispy')));
+  const part = await run(await user({ diet: 'eggetarian' }), 'search_restaurants', { flavours: ['bitter', 'crispy'] });
+  assert.match(part.note, /No dish .* bitter and crispy/);
+  assert.ok(part.restaurants[0].dishes[0].flavours.includes('bitter'));
+  assert.ok(part.restaurants[1].dishes[0].flavours.includes('crispy'));
+
+  const careful = await user({ allergens: ['peanut'] });
+  const safe = names(await run(careful, 'search_restaurants', { flavours: ['sweet', 'crispy'] }));
+  assert.ok(safe.length && safe.every((d) => !d.allergens.includes('peanut')));
+  assert.equal((await run(u, 'search_restaurants', { flavours: ['purple'] })).code, 'BAD_INPUT');
+});
+
 test('order needs a preview; a retry returns the same order; a changed cart voids the preview', async () => {
   const u = await user();
   const d = await dish(vegHere);

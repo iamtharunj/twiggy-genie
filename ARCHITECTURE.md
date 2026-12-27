@@ -80,6 +80,9 @@ sequenceDiagram
 | Database | Unreachable, and it looks like our bug | 503 `UNAVAILABLE` with "try again", within 6 seconds; tested |
 | MCP clients | Old and new protocol versions differ | `scripts/smoke.ts` runs both against the server |
 
+## Taste
+The supplied menu says how spicy a dish is and nothing else, so "bitter and crispy" used to find nothing. `src/lib/flavour.ts` now holds the usual taste and texture of the 46 dishes. The model turns a craving into `flavours`; code picks the dishes. If none has every taste, the tool returns those with part of it and a note that says so. A table and not embeddings, because 46 names can be read and corrected by hand, cost nothing and cannot drift; with an open menu we would let a model fill the table offline and have a person check it. Taste never decides diet or allergies.
+
 ## Limits
 No payment, no real delivery, no real traffic data, load tested with only 25 people at once, one address per user, one database for development and the live site, and an outside assistant's claim that its user agreed cannot be verified.
 

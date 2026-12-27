@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import * as commerce from './commerce.ts';
 import { db, isDown } from './db.ts';
+import { FLAVOURS, readFlavours } from './flavour.ts';
 import { toAllergens } from './policy.ts';
 
 const line = z.object({ dish_id: z.string(), name: z.string(), price: z.number(), quantity: z.number(), line_total: z.number(), allergens: z.array(z.string()).optional(), veg_type: z.string().optional(), added_by: z.array(z.string()).optional().describe('friends who added it in a group order') });
@@ -12,7 +13,7 @@ const cart = {
 const order = {
   order_id: z.string(), status: z.string(), restaurant: z.string(), items: z.array(line), total: z.number(), eta_minutes: z.number(), placed_at: z.string(),
 };
-const dish = z.object({ id: z.string(), name: z.string(), price: z.number(), veg_type: z.string().describe('veg, egg or nonveg'), spice_level: z.number(), rating: z.number(), allergens: z.array(z.string()) });
+const dish = z.object({ id: z.string(), name: z.string(), price: z.number(), veg_type: z.string().describe('veg, egg or nonveg'), spice_level: z.number(), rating: z.number(), allergens: z.array(z.string()), flavours: z.array(z.string()).describe('usual taste and texture of this dish; general knowledge, not a promise by the restaurant') });
 
 type Tool<I extends z.ZodObject = z.ZodObject> = {
   name: string; title: string; description: string; input: I; output: z.ZodObject; readOnly?: boolean;
@@ -23,12 +24,13 @@ const tool = <I extends z.ZodObject>(t: Tool<I>) => t as unknown as Tool;
 export const TOOLS: Tool[] = [
   tool({
     name: 'search_restaurants', title: 'Search restaurants and dishes', readOnly: true,
-    description: "Find dishes you can order in the user's city. Results already respect the user's diet and allergens and skip closed restaurants. Use query for a dish or food word (for example 'biryani'), and the filters for price, spice and delivery time.",
+    description: "Find dishes you can order in the user's city. Results already respect the user's diet and allergens and skip closed restaurants. Use query for a dish or food word (for example 'biryani'), flavours for a taste or texture (never put those in query), and the filters for price, spice and delivery time.",
     input: z.object({
       query: z.string().max(80).optional(), cuisine: z.string().max(40).optional().describe('South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani or Desserts'),
       veg_only: z.boolean().optional(), max_price: z.number().int().positive().max(100_000).optional().describe('highest price of one dish, in rupees'),
       min_rating: z.number().min(0).max(5).optional(), max_eta_minutes: z.number().int().positive().optional(),
       min_spice: z.number().int().min(0).max(5).optional().describe('3 or more means spicy'), max_spice: z.number().int().min(0).max(5).optional(),
+      flavours: z.array(z.string().max(30)).max(5).optional().describe(`taste or texture, any of: ${FLAVOURS.join(', ')}. Dishes with all of them come first; the note says when none has all`),
       exclude_allergens: z.array(z.string()).max(10).optional().describe('extra allergens to avoid for this search'),
     }),
     output: z.object({
@@ -37,6 +39,11 @@ export const TOOLS: Tool[] = [
     }),
     run: async (u, a) => commerce.search(u, {
       ...a,
+      flavours: a.flavours && [...new Set(a.flavours.flatMap((x) => {
+        const known = readFlavours(x);
+        if (!known.length) throw new commerce.AppError('BAD_INPUT', `unknown flavour "${x.slice(0, 30)}"; use ${FLAVOURS.join(', ')}, or min_spice for spicy`);
+        return known;
+      }))],
       exclude_allergens: a.exclude_allergens?.flatMap((x) => {
         const known = toAllergens(x);
         if (!known) throw new commerce.AppError('BAD_INPUT', `the menu data does not track "${x.slice(0, 30)}", so it cannot be excluded`);

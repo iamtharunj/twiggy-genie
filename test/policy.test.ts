@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ALLERGENS, DIETS, dishBlocks, tighterDiet, toAllergens, isWithinHours } from '../src/lib/policy.ts';
 import { command, isNo, isYes, parseSearch, pickByName, shownInReply, statedRestrictions } from '../src/lib/understand.ts';
+import { flavoursOf, readFlavours } from '../src/lib/flavour.ts';
 import { langOf, phrases } from '../src/lib/phrases.ts';
 
 const dishes = JSON.parse(readFileSync(new URL('../data/dishes.json', import.meta.url), 'utf8'));
@@ -94,6 +95,20 @@ test('a sentence is searchable without a model', () => {
   assert.deepEqual(args('order from Spice House 7, whatever they recommend'), { query: 'Spice House 7' });
   assert.ok(parseSearch('something nice').empty);
   assert.ok(!parseSearch('jain food, gluten free').empty);
+});
+
+test('taste words are read in four languages, and every dish on the menu has a taste', () => {
+  for (const d of dishes) assert.ok(flavoursOf(d.name).length, d.name);
+  assert.deepEqual(flavoursOf('Masala Dosa (Large)'), flavoursOf('Masala Dosa'));
+  assert.deepEqual(readFlavours('Something bitter and crispy'), ['bitter', 'crispy']);
+  assert.deepEqual(readFlavours('kuch meetha aur kurkura'), ['sweet', 'crispy']);
+  assert.deepEqual(readFlavours('कुछ खट्टा और कुरकुरा'), ['tangy', 'crispy']);
+  assert.deepEqual(readFlavours('இனிப்பான மொறுமொறுப்பான உணவு'), ['sweet', 'crispy']);
+  assert.deepEqual(readFlavours('something crispy but not too sweet'), ['crispy']);
+  assert.deepEqual(readFlavours('I have a cold, butter chicken please'), []);
+  assert.deepEqual(parseSearch('something sweet and crispy under 200').args, { flavours: ['sweet', 'crispy'], max_price: 200 });
+  assert.deepEqual(parseSearch('crispy dosa').args, { query: 'dosa', flavours: ['crispy'] });
+  assert.deepEqual(parseSearch('gulab jamun from Sweet Corner 85').args, { query: 'gulab jamun' });
 });
 
 test('money messages follow the language of the talk', () => {

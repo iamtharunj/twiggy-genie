@@ -23,6 +23,15 @@ after(async () => {
   await db().end();
 });
 
+test('a taste gets dishes, not a dead end', async () => {
+  const u = await createUser({ diet: 'eggetarian', city: 'Bengaluru', budget: 1000 }, { source: 'test' });
+  made.push(u);
+  assert.match(await say(u, 'Something sweet and crispy'), /1\. Peanut Chikki/);
+  const r = await say(u, 'Something bitter and crispy');
+  assert.match(r, /closest/);
+  assert.match(r, /1\. Chocolate Brownie[^]*2\. /);
+});
+
 /** A scripted model: each entry is one step, either tool calls, a sentence, or an error. */
 type Step = { calls?: [string, object][]; text?: string; fail?: string };
 const scripted = (name: string, steps: Step[]) => {
