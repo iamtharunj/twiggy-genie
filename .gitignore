@@ -11,3 +11,5 @@ next-env.d.ts
 *.zip
 research/pdfs/
 research/dataset/
+test-results/
+playwright-report/

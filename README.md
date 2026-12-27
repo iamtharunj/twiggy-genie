@@ -82,6 +82,17 @@ npm run eval -- --no-llm     # 40 sample intents end to end, free
 npm run ops                  # what happened in the last 24 hours
 ```
 
+**On your own computer**, use a throwaway database, never the live one. It needs Docker and Google Chrome:
+
+```bash
+docker compose up -d --wait  # Postgres 17 on 127.0.0.1:54329, from compose.yaml
+# .env.local: DATABASE_URL=postgresql://twiggy:pass@127.0.0.1:54329/twiggy_local
+npm run seed
+npm test
+npm run test:e2e             # builds, then orders in a real browser; refuses a database that is not on localhost
+docker compose down          # stop it; add -v to erase its data too
+```
+
 GitHub Actions runs a secret scan, the tests, a build and the MCP smoke test on every push.
 
 ## Evaluation
