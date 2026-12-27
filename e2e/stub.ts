@@ -15,9 +15,9 @@ const messages = [
   { id: 91, role: 'assistant', content: 'BILL', meta: { pending: { confirmation_id: 'c1', total: 240, needs_second: false, bill: 'BILL' }, tools: [step('preview_order', { ...cart, confirmation_id: 'c1', deliver_to: 'Bengaluru', warnings: [] })] } },
 ];
 
-export async function signedIn(page: Page) {
+export async function signedIn(page: Page, over: Record<string, unknown> = {}) {
   const user = { name: 'Asha', email: null, diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', address: null, lat: null, lng: null, budget: 500 };
-  const answers: Record<string, unknown> = { me: { user }, cart, orders: { orders: [past] }, weather: { weather: null }, chat: { messages } };
+  const answers: Record<string, unknown> = { me: { user }, cart, orders: { orders: [past] }, weather: { weather: null }, chat: { messages }, ...over };
   await page.route('**/api/**', (r) => r.fulfill({ json: answers[new URL(r.request().url()).pathname.slice(5)] ?? {} }));
   await page.addInitScript(() => {
     const real = window.fetch;
@@ -42,3 +42,16 @@ export const words = (page: Page, n: number) => page.evaluate(async (n) => {
   for (let i = 0; i < n; i++) { (window as any).reply({ type: 'text', delta: `line ${i}\n\n` }); await new Promise((r) => setTimeout(r, 30)); }
 }, n);
 export const finish = (page: Page) => page.evaluate(() => { (window as any).reply({ type: 'done', model: 'code', tokens: 0 }); (window as any).reply(null); });
+
+/** Visible controls under 44 px, and pairs of controls whose areas overlap. A label counts as part of its checkbox. */
+export const targets = (page: Page) => page.evaluate(() => {
+  const all = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll<HTMLElement>('button, summary, select, textarea, a[href], .choice, input:not(.choice input)')]
+    .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]')).map((e) => ({ e, r: e.getBoundingClientRect() }));
+  const name = (e: HTMLElement) => `${e.className || e.tagName}: ${(e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 25)}`;
+  const small = all.filter(({ r }) => r.width < 43.9 || r.height < 43.9).map(({ e, r }) => `${name(e)} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`);
+  // On phones the row of suggestions scrolls sideways: only the part inside it can be tapped.
+  const seen = all.map(({ e, r }) => { const row = e.closest('.chips')?.getBoundingClientRect(); return { e, r: row ? { top: r.top, bottom: r.bottom, left: Math.max(r.left, row.left), right: Math.min(r.right, row.right) } : r }; });
+  const overlap = seen.flatMap(({ e, r }, i) => seen.slice(i + 1).filter((o) => o.e.parentElement === e.parentElement || o.e.closest('ol, ul') === e.closest('ol, ul'))
+    .filter((o) => e.closest('ol, ul, .row, .chips, form') && Math.min(r.right, o.r.right) - Math.max(r.left, o.r.left) > 1 && Math.min(r.bottom, o.r.bottom) - Math.max(r.top, o.r.top) > 1).map((o) => `${name(e)} / ${name(o.e)}`));
+  return { small: [...new Set(small)], overlap: [...new Set(overlap)], sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+});

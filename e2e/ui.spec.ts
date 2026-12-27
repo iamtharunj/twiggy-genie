@@ -1,7 +1,7 @@
 // Scrolling, reduced motion, the cart sheet, touch sizes and axe, against stubbed answers.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { finish, friend, signedIn, words } from './stub.ts';
+import { finish, friend, signedIn, targets, words } from './stub.ts';
 
 const PHONE = { viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true };
 const SIZES = { phone: PHONE, 'small phone': { ...PHONE, viewport: { width: 320, height: 640 } }, tablet: { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true }, desktop: { viewport: { width: 1440, height: 900 } } };
@@ -66,7 +66,7 @@ for (const [name, size] of Object.entries({ phone: SIZES.phone, desktop: SIZES.d
   });
 });
 
-for (const [name, size] of Object.entries({ phone: SIZES.phone, desktop: SIZES.desktop })) test.describe(`Confirm order stays away, ${name}`, () => {
+for (const [name, size] of Object.entries({ phone: SIZES.phone, desktop: SIZES.desktop, tablet: { viewport: { width: 820, height: 1180 } }, 'phone on its side': { viewport: { width: 844, height: 390 } } })) test.describe(`Confirm order stays away, ${name}`, () => {
   test.use({ ...size, contextOptions: { reducedMotion: 'no-preference' } });
 
   test('it is never where "Latest messages" is or was, and takes no tap while moving', async ({ page }) => {
@@ -184,19 +184,6 @@ test.describe('cart sheet', () => {
     await expect(page.getByRole('complementary', { name: 'Cart and orders' })).toBeVisible();
     await page.getByLabel('Message Genie').fill('the page is usable again');
   });
-});
-
-/** Visible controls under 44 px, and pairs of controls whose areas overlap. A label counts as part of its checkbox. */
-const targets = (page: Page) => page.evaluate(() => {
-  const all = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll<HTMLElement>('button, summary, select, textarea, a[href], .choice, input:not(.choice input)')]
-    .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]')).map((e) => ({ e, r: e.getBoundingClientRect() }));
-  const name = (e: HTMLElement) => `${e.className || e.tagName}: ${(e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 25)}`;
-  const small = all.filter(({ r }) => r.width < 43.9 || r.height < 43.9).map(({ e, r }) => `${name(e)} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`);
-  // On phones the row of suggestions scrolls sideways: only the part inside it can be tapped.
-  const seen = all.map(({ e, r }) => { const row = e.closest('.chips')?.getBoundingClientRect(); return { e, r: row ? { top: r.top, bottom: r.bottom, left: Math.max(r.left, row.left), right: Math.min(r.right, row.right) } : r }; });
-  const overlap = seen.flatMap(({ e, r }, i) => seen.slice(i + 1).filter((o) => o.e.parentElement === e.parentElement || o.e.closest('ol, ul') === e.closest('ol, ul'))
-    .filter((o) => e.closest('ol, ul, .row, .chips, form') && Math.min(r.right, o.r.right) - Math.max(r.left, o.r.left) > 1 && Math.min(r.bottom, o.r.bottom) - Math.max(r.top, o.r.top) > 1).map((o) => `${name(e)} / ${name(o.e)}`));
-  return { small: [...new Set(small)], overlap: [...new Set(overlap)], sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 });
 
 for (const [name, size] of Object.entries(SIZES)) test.describe(name, () => {

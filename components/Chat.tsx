@@ -5,6 +5,7 @@ import { api, isActive, request, rupee, type Bill, type Cart, type Offer, type O
 import { stage } from './Backdrop';
 import { BillCard, DishCards, Markdown, Trace } from './Reply';
 import { foodIn, foodOf } from './scene/kinds';
+import { Skeleton } from './ui';
 import { useVoice, VOICES } from './voice';
 
 type Meta = { pending?: Pending; offer?: Offer[]; notices?: string[]; tools?: ToolEvent[]; model?: string; tokens?: number };
@@ -44,6 +45,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
   const thread = useRef<HTMLDivElement>(null);
   const sending = useRef(false);
   const lastId = useRef(0);
+  const past = useRef(0); // messages that were there when the chat opened: only later ones move in
   const voice = useVoice((t) => void send(t));
 
   const load = useCallback(async () => {
@@ -51,6 +53,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
     try {
       const h = await api<Saved>('chat');
       lastId.current = h.messages.at(-1)?.id ?? 0;
+      past.current = h.messages.length;
       setMsgs(h.messages.map((m) => ({ role: m.role, content: m.content, ...m.meta })));
       return true;
     } catch (e) {
@@ -202,6 +205,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
     if (!window.confirm('Clear this chat? Your cart and orders stay.')) return;
     try {
       await api('chat', 'DELETE');
+      past.current = 0;
       setMsgs([]);
       follow(true);
     } catch (e) {
@@ -240,6 +244,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
     <main className="chat" inert={inert}>
       <div className="thread" ref={thread} onScroll={onScroll} role="log" aria-live="off" aria-label="Conversation" tabIndex={0}>
         {msgs === null && !error && <p className="loading on-dark" role="status">Loading your chat</p>}
+        {msgs === null && !error && <Skeleton kind="talk" count={4} />}
         {empty && (
           <div className="hello">
             <div className="stage" data-stage="hero" aria-hidden="true" />
@@ -248,12 +253,13 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
           </div>
         )}
         {msgs?.map((m, i) => {
-          if (m.role === 'user') return <p key={i} className="msg user" dir="auto">{m.content}</p>;
-          if (m.role === 'push') return <p key={i} className="msg push" dir="auto">{m.content}</p>;
+          const fresh = i >= past.current ? 'fresh' : '';
+          if (m.role === 'user') return <p key={i} className={`msg user ${fresh}`} dir="auto">{m.content}</p>;
+          if (m.role === 'push') return <p key={i} className={`msg push ${fresh}`} dir="auto">{m.content}</p>;
           const bill = m.tools?.findLast((t) => t.ok && t.name === 'preview_order')?.result as Bill | undefined;
           const now = m.role === last?.role && said.at(-1) === m;
           return (
-            <div key={i} className="msg genie" dir="auto">
+            <div key={i} className={`msg genie ${fresh}`} dir="auto">
               <div className="say">
                 {m.notices?.map((n) => <p key={n} className="notice">{n}</p>)}
                 {!!m.tools?.length && <Trace tools={m.tools} />}
