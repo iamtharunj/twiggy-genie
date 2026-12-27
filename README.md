@@ -6,7 +6,7 @@ Order food in India from any AI assistant over MCP, or by chatting with Genie on
 
 ![Genie](public/genie.webp)
 
-India AI Open, Round 2, AI Engineer track. Architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Indian conditions: [`docs/india.md`](docs/india.md). Field test on the live site: [`docs/field-test.md`](docs/field-test.md). Working on it with Claude Code: [`CLAUDE.md`](CLAUDE.md).
+India AI Open, Round 2, AI Engineer track. Architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Indian conditions: [`docs/india.md`](docs/india.md). Field test on the live site: [`docs/field-test.md`](docs/field-test.md).
 
 ## See it in five minutes
 1. Open the [live site](https://twiggy-genie-chi-neon.vercel.app) and press **Try it now** with a diet, allergies, city and budget. No sign-up.
