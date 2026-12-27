@@ -12,8 +12,9 @@ India AI Open, Round 2, AI Engineer track. Architecture: [`ARCHITECTURE.md`](ARC
 1. Open the [live site](https://twiggy-genie-chi-neon.vercel.app) and press **Try it now** with a diet, allergies, city and budget. No sign-up.
 2. Say `kuch spicy khilao 300 ke andar`, tap a dish, and watch the cart and the bill.
 3. Try `yes but make it two`: nothing is ordered. Then `yes`: it is, and its status arrives by itself.
-4. Add another dish, press **Order with friends** in the cart and open the link in another browser.
-5. Open your profile, create a token, and connect any MCP client.
+4. Ask for `something sweet and crispy`, or say `I have diabetes, what should I eat?`
+5. Add another dish, press **Order with friends** in the cart and open the link in another browser.
+6. Open your profile, create a token, and connect any MCP client.
 
 ## Run locally
 Needs Node 24 (22.18 or later works) and a Postgres database (Neon's free plan is enough).
@@ -73,6 +74,16 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `vie
 | Taste and texture (our addition) | Built: "something sweet and crispy" works. The supplied data has only a spice level, so the usual taste of its 46 dishes is our own table (`src/lib/flavour.ts`), not the restaurants' word |
 | Health needs (our addition) | Built: say "I have diabetes" or "less salt" and code leaves out dishes usually high in sugar, salt or fat, for the whole chat. The levels are our own rough estimates (`src/lib/health.ts`), not nutrition facts and not medical advice |
 | Time of day and weather (bonus) | Built; weather by city, never by the user's location |
+
+## Food context we added
+The supplied menu gives a dish's spice level, price, diet and allergens, but not how it tastes or how heavy it is. So requests like "something bitter and crispy" found nothing, and a tester with diabetes was offered rasmalai. We added context for all 46 dish names, so that what shows up fits the request better:
+
+| Context | Used for | Example |
+|---|---|---|
+| Taste and texture: sweet, tangy, bitter, smoky, nutty, creamy, crispy, soft, light, filling, cold | Cravings and moods, in English, Hinglish, Hindi and Tamil | "kuch khatta aur kurkura" finds pani puri. If no dish has every taste, Genie says so and shows the nearest |
+| Sugar, salt and fat: low, medium or high | Diabetes, blood pressure, heart, kidney, stomach, other illnesses, "less salt", "healthy" | "I have diabetes" leaves out sweets for the rest of the chat; a sweet asked for by name comes with a warning |
+
+The model understands the request; code picks the dishes. Diet and allergy rules always come first. This context is our own general knowledge and rough estimates, not data from the restaurants, not checked by a dietitian and not medical advice. The organisers' files in `data/` are unchanged.
 
 ## Tests
 

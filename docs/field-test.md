@@ -15,6 +15,8 @@ What we did to the live system before calling it ready, on 27 Dec 2026. Site: ht
 | Network lost in the middle of a reply | The reply is finished on the server and appears after a reload; the bill is still waiting for a yes | Fixed a leftover message pair on retry |
 | Ten hard requests with the real models | Three ended in "I couldn't find that, shall I look for something else?" with nothing to choose | Real dishes are now listed under such a reply ([details](eval-results.md)) |
 | A message sent in the first moment, before old messages had loaded | The exchange disappeared from the screen (the server had it) | Early messages wait for the history |
+| A friend asked for "something sweet and crispy" | Nothing found: the menu has no taste data, so "crispy" was searched as a dish name | Every dish now has its usual taste and texture. Tested |
+| "What food must I eat, I have diabetes" | Rasmalai was the first choice. The model had been told and still searched without it | Dishes have estimated sugar, salt and fat levels, and code applies the condition to every search in the chat. Tested |
 | Fresh clone from GitHub, then install, type check and build | Works; install took 32 s | Nothing |
 | Phone at 360 px, reduced motion, slow data | Fits; the 3D scene is replaced by a 72 KB picture | Nothing |
 
