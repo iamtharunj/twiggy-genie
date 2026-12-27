@@ -1,6 +1,7 @@
 // What code reads by itself, with no model: consent, restrictions, short commands, and simple searches.
 // Facts that move money or protect someone are never left to a model.
 import { readFlavours } from './flavour.ts';
+import { readNeeds } from './health.ts';
 import { toAllergens, type Diet } from './policy.ts';
 
 const tidy = (s: string) => s.toLowerCase().replace(/[.!,।]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -32,6 +33,8 @@ export function statedRestrictions(text: string): { allergens: string[]; diet: D
   for (const re of PATTERNS)
     for (const m of text.matchAll(re))
       for (const word of m[1].split(/\s*(?:,|\band\b|\bor\b|\baur\b|&)\s*/i)) for (const a of toAllergens(word) ?? []) found.add(a);
+  if (/\bc(?:o)?eliac\b/i.test(text)) found.add('gluten');
+  if (/\blactose[- ]intoleran/i.test(text)) found.add('dairy');
   const vegan = /\b(?:i am|i'm|im|main|mai)\s+(?:a\s+)?vegan\b/i.test(text);
   if (vegan) for (const a of ['dairy', 'egg']) found.add(a);
   const diet = /\b(?:i am|i'm|im|main|mai)\s+(?:a\s+)?(?:pure\s+)?jain\b/i.test(text) ? 'jain'
@@ -113,6 +116,8 @@ export function parseSearch(text: string): ParsedSearch {
     args.flavours = flavours;
     if (!/dessert|mithai/.test(t) && flavours.some((f) => f === 'sweet' || f === 'light')) delete args.cuisine;
   }
+  const { needs } = readNeeds(text);
+  if (needs.length) args.health = needs;
   const price = (/(?:under|below|within|less than|up ?to|max(?:imum)?|₹|rs\.?|inr)\s*₹?\s*(\d{2,5})(?!\s*(?:min|मिनट|நிமி))/.exec(t) ?? /(\d{2,5})\s*(?:ke andar|ke under|se kam|tak\b|rupees|rupaye|rs\b|के अंदर|से कम|तक|रुपये|ரூபாய்|க்குள்)/.exec(t))?.[1];
   if (price) args.max_price = Number(price);
   const minutes = /(\d{1,3})\s*(?:min|मिनट|நிமி)/.exec(t)?.[1];
@@ -130,7 +135,7 @@ export function parseSearch(text: string): ParsedSearch {
 
 // ---------------------------------------------------------------- what is on screen
 
-export type Shown = { id: string; dish: string; restaurant: string; price: number; veg_type?: string; spice?: number; rating?: number; minutes?: number; allergens?: string[]; flavours?: string[] };
+export type Shown = { id: string; dish: string; restaurant: string; price: number; veg_type?: string; spice?: number; rating?: number; minutes?: number; allergens?: string[]; flavours?: string[]; high_in?: string[] };
 
 const plain = (s: string) => s.toLowerCase().replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
 const base = (s: string) => plain(s).replace(/ ?\([^)]*\)/g, '');

@@ -4,7 +4,7 @@ export type Cart = { group?: string | null; restaurant: { id: string; name: stri
 export type Bill = Cart & { confirmation_id: string; deliver_to: string; warnings: string[] };
 export type Order = { order_id: string; status: string; restaurant: string; items: Line[]; total: number; eta_minutes: number; placed_at: string };
 export type Pending = { confirmation_id: string; total: number; needs_second: boolean; asked_again?: boolean; bill: string };
-export type Offer = { id: string; dish: string; restaurant: string; price: number; veg_type?: string; spice?: number; rating?: number; minutes?: number; allergens?: string[]; flavours?: string[] };
+export type Offer = { id: string; dish: string; restaurant: string; price: number; veg_type?: string; spice?: number; rating?: number; minutes?: number; allergens?: string[]; flavours?: string[]; high_in?: string[] };
 export type ToolEvent = { name: string; args: Record<string, unknown>; ok: boolean; result: unknown; ms: number };
 
 export const DIETS = [['veg', 'Veg'], ['jain', 'Jain'], ['eggetarian', 'Eggetarian'], ['nonveg', 'Non-veg']] as const;

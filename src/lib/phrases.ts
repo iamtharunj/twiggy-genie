@@ -50,6 +50,9 @@ const en = {
   swap: (from: string) => `Your cart has items from ${from}, and one order is from one restaurant. Empty it and start again with this dish? Reply "yes".`,
   clearFirst: (from: string) => `Your cart has items from ${from}. Remove them first, then ask for your usual.`,
   tooLate: 'It can no longer be cancelled.',
+  health: 'I am leaving out dishes that are usually bad for that. This is a rough estimate, as restaurants do not share nutrition facts, so please follow your doctor\'s advice.',
+  caution: (dish: string, high: string) => `Please note: ${dish} is usually high in ${high}, which may not suit the health condition you mentioned. Say "no" to skip it.`,
+  lowSugar: 'If your blood sugar is low right now, do not wait for a delivery: take sugar, juice or glucose immediately. If you do not feel better in 15 minutes, or feel faint or confused, call 112.',
   notYet: 'To be clear: nothing has been ordered yet.',
   removed: (what: string) => `Taken out of your cart because it no longer fits your profile: ${what}.`,
   saved: (what: string) => `Saved to your profile: ${what}. You can change it in your profile.`,
@@ -79,6 +82,9 @@ const hinglish: Partial<Phrases> = {
   pick: 'Jo chahiye uska number likhiye.',
   swap: (f) => `Cart mein ${f} ki dishes hain, aur ek order ek hi restaurant se hota hai. Cart khaali karke yeh dish daalein? "haan" likhiye.`,
   tooLate: 'Ab yeh cancel nahi ho sakta.',
+  health: 'Jo dishes aam taur par iske liye theek nahi hoti, unhe hata raha hoon. Yeh sirf andaza hai, isliye apne doctor ki salah maaniye.',
+  caution: (d, h) => `Dhyan dijiye: ${d} mein aam taur par ${h} zyada hota hai, jo aapki bimari ke liye theek nahi ho sakta. Nahi chahiye to "nahi" likhiye.`,
+  lowSugar: 'Agar abhi sugar low hai to delivery ka intezaar mat kijiye: turant cheeni, juice ya glucose lijiye. 15 minute mein aaram na mile ya chakkar aaye to 112 par call kijiye.',
   notYet: 'Dhyan dijiye: abhi kuch order nahi hua hai.',
 };
 const hi: Partial<Phrases> = {
@@ -103,6 +109,8 @@ const hi: Partial<Phrases> = {
   pick: 'जो चाहिए उसका नंबर लिखिए।',
   swap: (f) => `कार्ट में ${f} की डिश हैं, और एक ऑर्डर एक ही रेस्टोरेंट से होता है। कार्ट खाली करके यह डिश डालें? "हाँ" लिखिए।`,
   tooLate: 'अब यह रद्द नहीं हो सकता।',
+  health: 'जो डिश आम तौर पर इसके लिए ठीक नहीं होतीं, उन्हें हटा रहा हूँ। यह सिर्फ़ अंदाज़ा है, इसलिए अपने डॉक्टर की सलाह मानिए।',
+  lowSugar: 'अगर अभी शुगर कम है तो डिलीवरी का इंतज़ार मत कीजिए: तुरंत चीनी, जूस या ग्लूकोज़ लीजिए। 15 मिनट में आराम न मिले या चक्कर आए तो 112 पर कॉल कीजिए।',
   notYet: 'ध्यान दीजिए: अभी कुछ ऑर्डर नहीं हुआ है।',
 };
 const ta: Partial<Phrases> = {

@@ -60,6 +60,23 @@ test('search by taste: all of it, part of it, or an honest note; never past an a
   assert.equal((await run(u, 'search_restaurants', { flavours: ['purple'] })).code, 'BAD_INPUT');
 });
 
+test('health needs leave out poor choices in every city; a dish asked for by name comes with a warning', async () => {
+  const all = (r: any) => r.restaurants.flatMap((x: any) => x.dishes) as { name: string; high_in: string[] }[];
+  for (const city of ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']) {
+    const u = await user({ city });
+    for (const [need, bad] of [['diabetes', 'sugar'], ['blood_pressure', 'salt'], ['stomach', 'fat'], ['other_illness', 'salt']]) {
+      const list = all(await run(u, 'search_restaurants', { health: [need] }));
+      assert.ok(list.length, `${city} ${need}`);
+      assert.ok(list.every((d) => !d.high_in.includes(bad) && !d.high_in.includes('sugar')), `${city} ${need}`);
+    }
+  }
+  const u = await user();
+  const named = await run(u, 'search_restaurants', { query: 'gulab jamun', health: ['diabetes'] });
+  assert.ok(all(named).length);
+  assert.match(named.note, /high in sugar/);
+  assert.equal(all(await run(u, 'search_restaurants', { cuisine: 'Desserts', health: ['diabetes'] })).length, 0);
+});
+
 test('order needs a preview; a retry returns the same order; a changed cart voids the preview', async () => {
   const u = await user();
   const d = await dish(vegHere);

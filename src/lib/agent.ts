@@ -11,6 +11,7 @@ import { jsonSchema, stepCountIs, streamText, tool, type ModelMessage, type Tool
 import { tightenProfile } from './auth.ts';
 import { getUser, listOrders, usualOrder, viewCart, type User } from './commerce.ts';
 import { db } from './db.ts';
+import { against, isCondition, isTreat, isLowSugarNow, offeredIn, readNeeds, type Need } from './health.ts';
 import { mcpServer } from './mcp.ts';
 import { models, reportFailure, type Model } from './models.ts';
 import { phrases, pickLang } from './phrases.ts';
@@ -33,6 +34,7 @@ type Meta = {
   shown?: Shown[]; // what "the first one" refers to
   quantity?: number; // "10 biryanis" said before a dish was picked
   swap?: { dish_id: string; quantity: number }; // waiting for a yes to empty the cart
+  health?: Need[]; // conditions mentioned in this chat; kept with the chat only, never in the profile
   placed?: string; // the order this reply placed
   notices?: string[]; tools?: Omit<ToolEvent, 'type'>[]; model?: string; tokens?: number;
 };
@@ -41,7 +43,7 @@ type Result = { ok: boolean; result: any; code: string; message: string };
 const TWO_THOUSAND = '₹2,000';
 const CLAIMS_ORDERED = /\border (?:is |has been |was |is now )?(?:placed|confirmed)\b|\b(?:placed|confirmed) (?:your|the) order\b|order ho gaya|ऑर्डर हो गया/i;
 
-function systemPrompt(u: User, cart: Awaited<ReturnType<typeof viewCart>>, shown: Shown[] | undefined, past: string, sky: Weather | null) {
+function systemPrompt(u: User, cart: Awaited<ReturnType<typeof viewCart>>, shown: Shown[] | undefined, past: string, sky: Weather | null, needs: Need[]) {
   const hour = new Date(Date.now() + 330 * 60_000).getUTCHours();
   const meal = hour < 5 ? 'late night' : hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 19 ? 'snack' : hour < 23 ? 'dinner' : 'late night';
   return `You are Genie, the ordering assistant of Twiggy, a food delivery app in India.
@@ -57,6 +59,7 @@ Rules:
 - If the request is too vague to search well ("something nice"), ask ONE short question first. Otherwise act; do not ask about things you can decide.
 - "Spicy" means min_spice 3. "In 30 minutes" is max_eta_minutes 30. A price limit is for the whole order. Prefer dishes that fit the budget. The time of day and weather only help when the user has no dish in mind; never search for them or refuse because of them.
 - For a taste, texture or craving, use flavours. You know food, so turn a mood into one flavour ("comfort food" is filling, "chai-time snack" is crispy). A clear taste is enough to search: do not ask first. Only when the result's note says no dish has it all, say so in one line and name what each offered dish does have.
+- Health: ${needs.length ? `the user has or wants: ${needs.join(', ')}. Searches already leave out poor choices, and the app has shown a doctor note, so do not repeat it.` : 'if an illness is mentioned, pass health to the search.'} Never offer a dish from the screen or from memory that is high_in what they should avoid; search again. In a few words, say why these are the better choices on this menu. If they name such a dish themselves, say plainly that it is a poor choice and offer a better one. high_in is a rough estimate: never call a dish safe, sugar free or a treatment. For other_illness, say you cannot judge what suits it and that their doctor can. For an emergency (chest pain, trouble breathing, fainting), tell them to call 112 first.
 - When offering dishes, list at most 3, one per line, exactly like this: "1. Dish name (size), Restaurant, ₹price, minutes". The app shows each as a card. Keep dish and restaurant names as the tool returned them.
 - If nothing matches, say so plainly in one line, then list the closest alternatives that keep the diet and allergens, nearest kind first (another rice dish for a rice dish). Search at most three times. Never call a dish safe for an allergy; say what the menu lists.
 - When the user picks something or clearly asks to order it, add it, then call preview_order. The app shows the bill and asks for the yes, so reply with one short line only. You cannot place orders; never say an order is placed.
@@ -72,12 +75,15 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
     db().query('insert into messages (user_id,role,content,meta) values ($1,$2,$3,$4)', [userId, role, content, meta]);
   await save('user', text);
 
+  const stated = readNeeds(text);
+  const ill = [...new Set([...(last.health ?? []), ...stated.needs.filter(isCondition)])].filter((n) => !stated.denied.includes(n));
+  const needs = [...new Set([...ill, ...stated.needs])];
   const trace: Meta['tools'] = [];
   const notices: string[] = [];
   const notice = (line: string) => { notices.push(line); send({ type: 'notice', text: line }); };
   /** Saves the reply first, then tells the screen it is complete. */
   const finish = async (reply: string, meta: Meta = {}, model = 'code', tokens = 0) => {
-    await save('assistant', reply, { ...meta, notices, tools: trace, model, tokens });
+    await save('assistant', reply, { ...meta, ...(ill.length ? { health: ill } : {}), notices, tools: trace, model, tokens });
     send({ type: 'done', model, tokens, pending: meta.pending, offer: meta.offer });
   };
   const answer = async (reply: string, meta: Meta = {}, model = 'code') => {
@@ -94,18 +100,39 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
   }
   if (said.unclear) return answer(say.whichAllergy);
 
+  // ---- health: remembered for this chat, and applied to every search by code, whatever the model asks for
+  if (isLowSugarNow(text)) return answer(say.lowSugar);
+  if (stated.needs.some(isCondition)) notice(say.health);
+  /** A poor choice for this person's health that they did not ask for by name. */
+  const poor = (d: { dish: string; spice?: number }) => {
+    const plate = { name: d.dish, spice_level: d.spice ?? 0 };
+    return [...new Set([...against(needs, plate), ...(ill.length && isTreat(plate) ? ['sugar'] : [])])];
+  };
+  const askedFor = (dish: string) => dish.toLowerCase().replace(/\(.*/, '').split(/\s+/).filter((w) => w.length > 3).some((w) => text.toLowerCase().includes(w)) || parseSearch(text).words.some((w) => dish.toLowerCase().includes(w));
+
   const [near, far] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'genie', version: '1.0.0' });
   await mcpServer(userId, 'genie').connect(near);
   await client.connect(far);
 
   const call = async (name: string, args: Record<string, unknown> = {}): Promise<Result> => {
+    if (name === 'search_restaurants' && needs.length) {
+      args = { ...args, health: [...new Set([...needs, ...((args.health as string[] | undefined) ?? [])])].slice(0, 5) };
+      // The model thought of a dessert by itself: without the name, the search leaves it out.
+      if (typeof args.query === 'string' && against(needs, { name: args.query.replace(/\b\w/g, (c) => c.toUpperCase()), spice_level: 0 }).some((x) => x !== 'unknown') && !askedFor(args.query)) delete args.query;
+    }
     const started = Date.now();
     const r = await client.callTool({ name, arguments: args });
     const body = (r.content as { text?: string }[] | undefined)?.[0]?.text ?? '';
     const e: ToolEvent = { type: 'tool', name, args, ok: !r.isError, result: r.isError ? body : r.structuredContent, ms: Date.now() - started };
     send(e);
     trace.push({ name, args, ok: e.ok, ms: e.ms, result: e.ok ? forHistory(e.result) : body });
+    // Their choice stands, but they are told before the bill asks for a yes.
+    if (name === 'add_to_cart' && e.ok && ill.length) {
+      const line = (e.result as any).items.find((i: any) => i.dish_id === args.dish_id);
+      const high = line ? poor({ dish: line.name, spice: last.shown?.find((s) => s.id === line.dish_id)?.spice }) : [];
+      if (high.length) notice(say.caution(line.name, high.join(', ')));
+    }
     const [, code = '', message = body] = /^([A-Z_]+): ([\s\S]*)$/.exec(body) ?? [];
     return { ok: e.ok, result: e.result, code: e.ok ? '' : code, message: message[0]?.toUpperCase() + message.slice(1) };
   };
@@ -193,7 +220,7 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
   const search = async () => {
     const p = parseSearch(text);
     const quantity = p.quantity ?? last.quantity;
-    if (p.empty) return answer(last.shown || last.pending ? say.simple : say.whatMood, { quantity, shown: last.shown}, 'rules');
+    if (p.empty && !needs.length) return answer(last.shown || last.pending ? say.simple : say.whatMood, { quantity, shown: last.shown}, 'rules');
     const { max_eta_minutes: _m, ...noRush } = p.args;
     const { max_price: _p, ...anyPrice } = noRush;
     const { cuisine, ...anyCuisine } = noRush;
@@ -255,7 +282,7 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
       let timer = setTimeout(() => silence.abort(), 8_000);
       try {
         const stream = streamText({
-          model: m.model, system: systemPrompt(u, cart, last.shown, past, sky), messages: [...messages, ...done], tools: toolsFor(m.nullable),
+          model: m.model, system: systemPrompt(u, cart, last.shown, past, sky, needs), messages: [...messages, ...done], tools: toolsFor(m.nullable),
           // After five rounds it must answer in words: a search that finds nothing used to loop to the limit.
           prepareStep: ({ stepNumber }) => (stepNumber >= 5 ? { toolChoice: 'none' as const } : undefined),
           stopWhen: stepCountIs(8), temperature: 0.2, onError: () => {},
@@ -278,6 +305,11 @@ export async function chat(userId: string, text: string, send: (e: AgentEvent) =
         if (!reply.trim()) more(say.none);
         if (CLAIMS_ORDERED.test(reply) && !trace.some((t) => /track|cancel/.test(t.name))) more(`\n\n${say.notYet}`);
         let cards = shownInReply([...found, ...(last.shown ?? [])], reply);
+        // It listed something bad for them that they did not ask for (from an earlier list, say): take the reply back.
+        if (needs.length && [...cards, ...offeredIn(reply).map((dish) => ({ dish, spice: 0 }))].some((d) => poor(d).length && !askedFor(d.dish))) {
+          send({ type: 'reset' });
+          return search();
+        }
         // "I could not find it, shall I look for something else?" leaves nothing to pick. Put real dishes under it.
         if (!cards.length && trace.some((t) => t.name === 'search_restaurants') && !trace.some((t) => /cart|order/.test(t.name))) {
           const { query: _q, cuisine: _c, ...limits } = parseSearch(text).args;
@@ -324,7 +356,7 @@ const allowNull = (schema: any) => ({
 
 /** Dishes a tool result can put on screen. */
 function toShown(tool: string, r: any): Shown[] {
-  const card = (d: any, restaurant: string, minutes?: number): Shown => ({ id: d.id, dish: d.name, restaurant, price: d.price, veg_type: d.veg_type, spice: d.spice_level, rating: d.rating, minutes, allergens: d.allergens, flavours: d.flavours });
+  const card = (d: any, restaurant: string, minutes?: number): Shown => ({ id: d.id, dish: d.name, restaurant, price: d.price, veg_type: d.veg_type, spice: d.spice_level, rating: d.rating, minutes, allergens: d.allergens, flavours: d.flavours, high_in: d.high_in });
   if (tool === 'search_restaurants') return r.restaurants.flatMap((x: any) => x.dishes.map((d: any) => card(d, x.name, d.eta_minutes)));
   if (tool === 'get_menu' && r.restaurant.taking_orders) return r.dishes.filter((d: any) => d.allowed).map((d: any) => card(d, r.restaurant.name));
   return [];

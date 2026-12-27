@@ -34,7 +34,7 @@ function label({ name, args, ok, result }: ToolEvent): string {
   const join = (...parts: unknown[]) => parts.filter(Boolean).join(' · ');
   if (!ok) return join(`Could not ${name.replace(/_/g, ' ')}`, why);
   switch (name) {
-    case 'search_restaurants': return join('Searched restaurants', [a.query, a.cuisine, a.veg_only && 'veg', ...(a.flavours ?? []), a.min_spice >= 3 && 'spicy', a.max_price && `under ${rupee(a.max_price)}`, a.max_eta_minutes && `${a.max_eta_minutes} min`, a.min_rating && `rated ${a.min_rating}+`].filter(Boolean).join(', '), `${r.total_restaurants ?? 0} found`);
+    case 'search_restaurants': return join('Searched restaurants', [a.query, a.cuisine, a.veg_only && 'veg', ...(a.flavours ?? []), ...(a.health ?? []).map((h: string) => `for ${h.replace('_', ' ')}`), a.min_spice >= 3 && 'spicy', a.max_price && `under ${rupee(a.max_price)}`, a.max_eta_minutes && `${a.max_eta_minutes} min`, a.min_rating && `rated ${a.min_rating}+`].filter(Boolean).join(', '), `${r.total_restaurants ?? 0} found`);
     case 'get_menu': return join('Read the menu', r.restaurant?.name);
     case 'add_to_cart': return join('Added to cart', r.items?.find((i: Line) => i.dish_id === a.dish_id)?.name, r.total != null && rupee(r.total));
     case 'remove_from_cart': return join('Removed from cart', r.total != null && rupee(r.total));
@@ -80,6 +80,7 @@ export function DishCards({ offer, disabled, onPick }: { offer: Offer[]; disable
               {!!d.spice && d.spice >= 3 && <span>Spicy</span>}
             </span>
             {!!d.flavours?.length && <span className="hint taste">{d.flavours.join(' · ')}</span>}
+            {!!d.high_in?.length && <span className="hint">Usually high in {d.high_in.join(', ')}</span>}
             {!!d.allergens?.length && <span className="hint">Contains {d.allergens.join(', ').replace(/_/g, ' ')}</span>}
             <span className="add">Add</span>
           </button>

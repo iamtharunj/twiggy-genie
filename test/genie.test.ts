@@ -32,6 +32,24 @@ test('a taste gets dishes, not a dead end', async () => {
   assert.match(r, /1\. Chocolate Brownie[^]*2\. /);
 });
 
+test('diabetes: no sweets offered, remembered in the chat, and a warning if one is ordered anyway', async () => {
+  const u = await createUser({ diet: 'veg', city: 'Bengaluru', budget: 1000 }, { source: 'test' });
+  made.push(u);
+  const SWEET = /Rasmalai|Gulab|Brownie|Chikki|Custard/;
+  const first = await say(u, 'What food must I eat, i have diabetes');
+  assert.match(first, /1\. /);
+  assert.doesNotMatch(first, SWEET);
+  assert.doesNotMatch(await say(u, 'something for dinner'), SWEET); // still remembered
+  // a model that insists on a dessert is overruled
+  const pushy = scripted('pushy', [{ calls: [['search_restaurants', { query: 'Rasmalai' }]] }, { text: '1. Rasmalai, Sweet Corner 85, ₹100, 20 minutes' }]);
+  const r = await talk(u, 'what else can I eat', [pushy]);
+  assert.doesNotMatch(r.reply, SWEET);
+  assert.match(await say(u, 'show me gulab jamun'), /Gulab Jamun/); // their choice
+  const picked = await talk(u, '1');
+  assert.ok(picked.events.some((e) => e.type === 'notice' && /high in sugar/.test(e.text)));
+  assert.match(await say(u, 'my sugar is low, I feel shaky'), /112/);
+});
+
 /** A scripted model: each entry is one step, either tool calls, a sentence, or an error. */
 type Step = { calls?: [string, object][]; text?: string; fail?: string };
 const scripted = (name: string, steps: Step[]) => {

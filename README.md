@@ -71,12 +71,13 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `vie
 | Hinglish (bonus) | Built, also Hindi and Tamil; phrases not checked by a native speaker |
 | Group orders by link (bonus) | Built: friends add dishes without an account; only the host sees the bill and orders |
 | Taste and texture (our addition) | Built: "something sweet and crispy" works. The supplied data has only a spice level, so the usual taste of its 46 dishes is our own table (`src/lib/flavour.ts`), not the restaurants' word |
+| Health needs (our addition) | Built: say "I have diabetes" or "less salt" and code leaves out dishes usually high in sugar, salt or fat, for the whole chat. The levels are our own rough estimates (`src/lib/health.ts`), not nutrition facts and not medical advice |
 | Time of day and weather (bonus) | Built; weather by city, never by the user's location |
 
 ## Tests
 
 ```bash
-npm test                     # 54 tests: rules, tastes, ordering, confirmation, group link, attacks, failing models, database guard
+npm test                     # 57 tests: rules, tastes, health, ordering, confirmation, group link, attacks, failing models, database guard
 npm run smoke -- <url>       # a real MCP client, old and new protocol
 npm run load -- <url> 25     # many people ordering at once
 npm run eval -- --no-llm     # 40 sample intents end to end, free

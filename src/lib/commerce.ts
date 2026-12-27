@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { db, tx, type Q } from './db.ts';
 import { flavoursOf, readFlavours, type Flavour } from './flavour.ts';
+import { against, highIn, isTreat, strain, type Need } from './health.ts';
 import { dishBlocks, etaMinutes, isWithinHours, SECOND_CONFIRM_ABOVE, type Diet } from './policy.ts';
 
 export class AppError extends Error {
@@ -64,10 +65,10 @@ function checkOrderable(u: User, r: Restaurant, d: Dish) {
 
 export type SearchArgs = {
   query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number; max_eta_minutes?: number;
-  min_spice?: number; max_spice?: number; exclude_allergens?: string[]; flavours?: Flavour[]; limit?: number;
+  min_spice?: number; max_spice?: number; exclude_allergens?: string[]; flavours?: Flavour[]; health?: Need[]; limit?: number;
 };
 
-type Found = Pick<Dish, 'id' | 'name' | 'price' | 'veg_type' | 'spice_level' | 'rating' | 'allergens'> & { flavours: Flavour[]; eta_minutes: number };
+type Found = Pick<Dish, 'id' | 'name' | 'price' | 'veg_type' | 'spice_level' | 'rating' | 'allergens'> & { flavours: Flavour[]; high_in: string[]; eta_minutes: number };
 type SearchResult = { city: string; total_restaurants: number; note?: string; restaurants: { id: string; name: string; cuisine: string; rating: number; eta_minutes: number; matching_dishes: number; dishes: Found[] }[] };
 
 /** Only dishes this user may actually order are returned, grouped by open restaurant. */
@@ -99,7 +100,14 @@ export async function search(userId: string, a: SearchArgs): Promise<SearchResul
   // "biryani" means a dish called biryani. Only when there is none, look at restaurant and cuisine names,
   // so that "Biryani Express" does not put pani puri at the top of a biryani search.
   const byDish = ok.filter((d) => has(d.name));
-  const named = byDish.length ? byDish : ok;
+  const called = byDish.length ? byDish : ok;
+  // Health needs leave out what is usually bad for them, and desserts unless sweets were asked for. Only a dish asked
+  // for by name is still shown, with a warning: it is their choice to make, but not without being told.
+  const health = a.health ?? [];
+  const treats = a.flavours?.includes('sweet') || /dessert/i.test(a.cuisine ?? '');
+  const suits = called.filter((d) => !against(health, d).length && (treats || !isTreat(d)));
+  const warn = health.length > 0 && !suits.length && words.length > 0 && byDish.length > 0;
+  const named = !health.length || warn ? called : suits.sort((x, y) => strain(health, x) - strain(health, y));
   // An assistant that sends "crispy sweet" as a dish name means the taste.
   const tastes = named.length || closedSkipped ? [] : readFlavours(a.query ?? '');
   if (tastes.length) {
@@ -116,15 +124,17 @@ export async function search(userId: string, a: SearchArgs): Promise<SearchResul
   for (const d of matches) (found.get(d.restaurant_id) ?? found.set(d.restaurant_id, { r: d.r, dishes: [] }).get(d.restaurant_id)!).dishes.push(d);
   const restaurants = [...found.values()]
     .map(({ r, dishes }) => ({
+      strain: health.length ? Math.min(...dishes.map((d) => strain(health, d))) : 0,
       id: r.id, name: r.name, cuisine: r.cuisine, rating: r.rating,
       eta_minutes: etaMinutes(Math.min(...dishes.map((d) => d.prep_minutes)), r, home(u)),
       matching_dishes: dishes.length,
       dishes: dishes.filter((d, i) => dishes.findIndex((x) => x.name === d.name) === i).slice(0, 4).map((d) => ({
-        id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens, flavours: flavoursOf(d.name),
+        id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, spice_level: d.spice_level, rating: d.rating, allergens: d.allergens, flavours: flavoursOf(d.name), high_in: highIn(d),
         eta_minutes: etaMinutes(d.prep_minutes, r, home(u)),
       })),
     }))
-    .sort((x, y) => y.rating - x.rating || x.eta_minutes - y.eta_minutes);
+    .sort((x, y) => x.strain - y.strain || y.rating - x.rating || x.eta_minutes - y.eta_minutes)
+    .map(({ strain: _, ...r }) => r);
   // No dish is both bitter and crispy: put the best of each in front, so the choice shows both.
   if (most && most < want.length) for (const f of [...want].reverse()) {
     const at = restaurants.findIndex((r) => r.dishes.some((d) => d.flavours.includes(f)));
@@ -134,8 +144,10 @@ export async function search(userId: string, a: SearchArgs): Promise<SearchResul
     restaurants.unshift(r);
   }
   const missing = want.filter((f) => !named.some((d) => flavoursOf(d.name).includes(f)));
+  const why = [...new Set(called.flatMap((d) => against(health, d)))].join(' and ');
   const note = restaurants.length
-    ? (most < want.length ? `No dish the user can order is ${want.join(' and ')}${a.query ? ` for "${a.query}"` : ''}. ${missing.length ? `Nothing here is ${missing.join(' or ')}. ` : ''}${most ? 'These have part of it; say which part each one has.' : 'These are without that taste; say so.'}` : words.length && !byDish.length ? `No dish you can order is called "${a.query}"; these match the restaurant or cuisine name instead.` : undefined)
+    ? (warn ? `These are usually high in ${why}, a poor choice for ${health.join(', ')}. Tell the user that first, and offer to find something better.` : most < want.length ? `No dish the user can order is ${want.join(' and ')}${a.query ? ` for "${a.query}"` : ''}. ${missing.length ? `Nothing here is ${missing.join(' or ')}. ` : ''}${most ? 'These have part of it; say which part each one has.' : 'These are without that taste; say so.'}` : words.length && !byDish.length ? `No dish you can order is called "${a.query}"; these match the restaurant or cuisine name instead.` : undefined)
+    : called.length ? `Every match is usually high in ${why || 'sugar'}, a poor choice for ${health.join(', ')}. Say so and search again without the dish or cuisine.`
     : closedSkipped ? 'Only closed restaurants match.' : `Nothing in ${u.city} matches all of: ${a.query ? `"${a.query}", ` : ''}your diet, your allergens and these filters. Say so and offer to relax a filter (never the diet or allergens).`;
   return { city: u.city, restaurants: restaurants.slice(0, a.limit ?? 8), total_restaurants: restaurants.length, note };
 }
@@ -150,7 +162,7 @@ export async function menu(userId: string, restaurant: string) {
     restaurant: { id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, open_hours: r.open_hours, taking_orders: !closedReason(r) && r.city === u.city },
     dishes: dishes.map((d) => {
       const blocked = dishBlocks(u, d);
-      return { id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, jain_friendly: d.jain_friendly, spice_level: d.spice_level, flavours: flavoursOf(d.name), allergens: d.allergens, prep_minutes: d.prep_minutes, rating: d.rating, allowed: blocked.length === 0, blocked_because: blocked };
+      return { id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, jain_friendly: d.jain_friendly, spice_level: d.spice_level, flavours: flavoursOf(d.name), high_in: highIn(d), allergens: d.allergens, prep_minutes: d.prep_minutes, rating: d.rating, allowed: blocked.length === 0, blocked_because: blocked };
     }),
   };
 }
@@ -272,7 +284,7 @@ export async function groupView(code: string, friend: Omit<Friend, 'name'>) {
     host: host.name.split(' ')[0], city: host.city, restaurant: r?.name ?? null, open: !!r && !closedReason(r),
     items: view.items.map((i) => ({ name: i.name, quantity: i.quantity, veg_type: i.veg_type, added_by: i.added_by ?? [] })),
     dishes: dishes.filter((d) => !dishBlocks(host, d).length && !dishBlocks(friend, d).length)
-      .map((d) => ({ id: d.id, dish: d.name, restaurant: r!.name, price: d.price, veg_type: d.veg_type, spice: d.spice_level, flavours: flavoursOf(d.name), rating: d.rating, allergens: d.allergens })),
+      .map((d) => ({ id: d.id, dish: d.name, restaurant: r!.name, price: d.price, veg_type: d.veg_type, spice: d.spice_level, flavours: flavoursOf(d.name), high_in: highIn(d), rating: d.rating, allergens: d.allergens })),
   };
 }
 export async function groupAdd(code: string, dishId: string, friend: Friend) {

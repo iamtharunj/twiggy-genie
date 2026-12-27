@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ALLERGENS, DIETS, dishBlocks, tighterDiet, toAllergens, isWithinHours } from '../src/lib/policy.ts';
 import { command, isNo, isYes, parseSearch, pickByName, shownInReply, statedRestrictions } from '../src/lib/understand.ts';
 import { flavoursOf, readFlavours } from '../src/lib/flavour.ts';
+import { NEEDS, against, highIn, readNeeds } from '../src/lib/health.ts';
 import { langOf, phrases } from '../src/lib/phrases.ts';
 
 const dishes = JSON.parse(readFileSync(new URL('../data/dishes.json', import.meta.url), 'utf8'));
@@ -109,6 +110,24 @@ test('taste words are read in four languages, and every dish on the menu has a t
   assert.deepEqual(parseSearch('something sweet and crispy under 200').args, { flavours: ['sweet', 'crispy'], max_price: 200 });
   assert.deepEqual(parseSearch('crispy dosa').args, { query: 'dosa', flavours: ['crispy'] });
   assert.deepEqual(parseSearch('gulab jamun from Sweet Corner 85').args, { query: 'gulab jamun' });
+});
+
+test('health words are read, taken back, and never confused with low blood sugar', () => {
+  const needs = (t: string) => readNeeds(t).needs;
+  for (const t of ['What food must I eat, i have diabetes', 'I am diabetic', 'mujhe sugar hai', 'मुझे शुगर है', 'எனக்கு சர்க்கரை நோய்', 'my mom has diabetes']) assert.deepEqual(needs(t), ['diabetes'], t);
+  assert.deepEqual(needs('I have thyroid, what should I eat?'), ['other_illness']);
+  assert.deepEqual(needs('I am pregnant'), ['other_illness']);
+  assert.deepEqual(needs('heart disease'), ['heart']);
+  assert.deepEqual(needs('I am not pregnant'), []);
+  assert.deepEqual(needs('I have high BP'), ['blood_pressure']);
+  assert.deepEqual(needs('something with less salt'), ['low_salt']);
+  assert.deepEqual(needs('pet kharab hai'), ['stomach']);
+  assert.deepEqual(needs('BP and cholesterol'), ['blood_pressure', 'heart']);
+  for (const t of ['my sugar is low', 'I have low BP', 'something sweet and crispy', 'masala dosa']) assert.deepEqual(needs(t), [], t);
+  assert.deepEqual(readNeeds("I don't have diabetes"), { needs: [], denied: ['diabetes'] });
+  for (const d of dishes) for (const n of NEEDS) assert.ok(!against([n], d).includes('unknown'), d.name);
+  for (const d of dishes.filter((x: any) => /Rasmalai|Gulab|Brownie|Chikki|Custard/.test(x.name))) { assert.ok(against(['diabetes'], d).length); assert.ok(highIn(d).includes('sugar')); }
+  assert.deepEqual(statedRestrictions('I am lactose intolerant').allergens, ['dairy']);
 });
 
 test('money messages follow the language of the talk', () => {

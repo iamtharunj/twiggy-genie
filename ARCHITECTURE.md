@@ -83,6 +83,11 @@ sequenceDiagram
 ## Taste
 The supplied menu says how spicy a dish is and nothing else, so "bitter and crispy" used to find nothing. `src/lib/flavour.ts` now holds the usual taste and texture of the 46 dishes. The model turns a craving into `flavours`; code picks the dishes. If none has every taste, the tool returns those with part of it and a note that says so. A table and not embeddings, because 46 names can be read and corrected by hand, cost nothing and cannot drift; with an open menu we would let a model fill the table offline and have a person check it. Taste never decides diet or allergies.
 
+## Health
+A tester with diabetes was offered rasmalai: the model had been told, and forgot. It is now a rule in code. `src/lib/health.ts` reads the condition from the sentence (four languages) and rates each dish low, medium or high in sugar, salt and fat. Every search in that chat carries the condition, whatever the model asks for, and a reply that lists a poor choice nobody named is taken back and replaced. A dish asked for by name is still theirs to order, after a warning. An illness we do not know gets plain food and "ask your doctor". Someone whose sugar is low right now is told to take sugar at once, not to order.
+
+The menu has no nutrition data, so the levels are our estimates: good for choosing between dishes, not for treatment. A real launch needs figures from restaurants and a dietitian's review. A condition is kept with the chat, never in the profile, and goes when the chat is cleared.
+
 ## Limits
 No payment, no real delivery, no real traffic data, load tested with only 25 people at once, one address per user, one database for development and the live site, and an outside assistant's claim that its user agreed cannot be verified.
 
