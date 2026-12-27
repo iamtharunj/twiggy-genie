@@ -9,7 +9,8 @@ node_modules/
 next-env.d.ts
 *.pdf
 *.zip
-research/pdfs/
-research/dataset/
 test-results/
 playwright-report/
+research/
+docs/interview-qa.md
+docs/lessons.md
