@@ -41,6 +41,7 @@ function Home({ user, first, reload, onSignOut }: { user: User; first?: string; 
   const [pushed, setPushed] = useState<Order>();
   const [sideError, setSideError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false); // the sheet on phones; the rest of the page is out of reach under it
   const seq = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -85,7 +86,7 @@ function Home({ user, first, reload, onSignOut }: { user: User; first?: string; 
 
   return (
     <div className="app">
-      <header className="top">
+      <header className="top" inert={cartOpen}>
         <h1 className="brand" translate="no">Twiggy <b>Genie</b></h1>
         <button className="who" onClick={() => setProfileOpen(true)} aria-haspopup="dialog">
           <DietMark diet={user.diet} />
@@ -93,8 +94,8 @@ function Home({ user, first, reload, onSignOut }: { user: User; first?: string; 
           <span className="sr"> (your profile: open to change)</span>
         </button>
       </header>
-      <Chat user={user} first={first} cart={cart} orders={orders} pushed={pushed} refresh={refresh} reloadUser={reload} />
-      <CartSheet cart={cart} orders={orders} error={sideError} refresh={refresh} />
+      <Chat user={user} first={first} cart={cart} orders={orders} pushed={pushed} refresh={refresh} reloadUser={reload} inert={cartOpen} />
+      <CartSheet cart={cart} orders={orders} error={sideError} refresh={refresh} open={cartOpen} setOpen={setCartOpen} />
       {profileOpen && <ProfileDrawer user={user} onClose={() => setProfileOpen(false)} onSaved={async () => { await reload(); await refresh(); }} onSignOut={signOut} />}
     </div>
   );

@@ -8,25 +8,41 @@ const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED
 const NAMES: Record<string, string> = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Being prepared', OUT_FOR_DELIVERY: 'Out for delivery', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
 const day = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
-type Props = { cart: Cart | null; orders: Order[]; error: string; refresh: () => Promise<void> };
+type Props = { cart: Cart | null; orders: Order[]; error: string; refresh: () => Promise<void>; open: boolean; setOpen: (open: boolean) => void };
 
 /** Right-hand panel on wide screens, bottom sheet on phones. */
-export function CartSheet({ cart, orders, error, refresh }: Props) {
-  const [open, setOpen] = useState(false);
+export function CartSheet({ cart, orders, error, refresh, open, setOpen }: Props) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [copied, setCopied] = useState(false);
   const close = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     close.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const wide = matchMedia('(min-width: 861px)'); // turned or widened: the sheet is a panel again, and must not block the page
+    const widened = () => setOpen(false);
     window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [open]);
+    wide.addEventListener('change', widened);
+    return () => {
+      window.removeEventListener('keydown', esc);
+      wide.removeEventListener('change', widened);
+      opener.current?.focus();
+    };
+  }, [open, setOpen]);
+
+  // A button that is disabled while it works drops the keyboard's place. Give it back, or go to Close if the button is gone.
+  const pressed = useRef<HTMLElement>(null);
+  const start = () => { pressed.current = document.activeElement as HTMLElement; setBusy(true); };
+  useEffect(() => {
+    if (busy || !pressed.current) return;
+    if (document.activeElement === document.body) (pressed.current.isConnected ? pressed.current : close.current)?.focus();
+    pressed.current = null;
+  }, [busy]);
 
   async function act(path: string, method: string, body?: unknown) {
-    setBusy(true);
+    start();
     setProblem('');
     try {
       await api(path, method, body);
@@ -46,7 +62,7 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
   }, [group, refresh]);
 
   async function share() {
-    setBusy(true);
+    start();
     setProblem('');
     try {
       const code = group ?? (await api<{ code: string }>('group', 'POST')).code;
@@ -82,12 +98,12 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
 
   return (
     <>
-      <button className="cartbar" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="side">
+      <button ref={opener} className="cartbar" onClick={() => setOpen(true)} inert={open} aria-haspopup="dialog" aria-expanded={open} aria-controls="side">
         <span>{live.length ? `Order: ${NAMES[live[0].status]}` : count ? `${count} item${count > 1 ? 's' : ''} · ${rupee(cart!.total)}` : 'Your cart is empty'}</span>
         <span>{live.length ? 'Track' : 'View cart'}</span>
       </button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
-      <aside id="side" className={`side ${open ? 'open' : ''}`} aria-label="Cart and orders">
+      <div id="side" className={`side ${open ? 'open' : ''}`} role={open ? 'dialog' : 'complementary'} aria-modal={open || undefined} aria-label="Cart and orders">
         <button ref={close} className="btn quiet close" onClick={() => setOpen(false)}>Close</button>
         {error && <div className="error" role="alert"><p>{error}</p><button className="btn" onClick={() => void refresh()}>Retry</button></div>}
         {problem && <p className="error" role="alert">{problem}</p>}
@@ -148,7 +164,7 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
             </ul>
           </details>
         )}
-      </aside>
+      </div>
     </>
   );
 }

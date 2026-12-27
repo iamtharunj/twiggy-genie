@@ -19,4 +19,7 @@ What we did to the live system before calling it ready, on 27 Dec 2026. Site: ht
 | Phone at 360 px, reduced motion, slow data | Fits; the 3D scene is replaced by a 72 KB picture | Nothing |
 
 ## Not tested
-A real microphone, Claude Desktop, Cursor, an iPhone, more than 25 people at once, and Hindi or Tamil with a native speaker. Development and the live site share one database, which should be split before real users.
+A real microphone, Claude Desktop, Cursor, an iPhone (Safari), a screen reader, more than 25 people at once, and Hindi or Tamil with a native speaker. Development and the live site share one database, which should be split before real users.
+
+## Known limitation
+Reduced motion is read when the page opens. Turning it on later stops the page's own animations at once, but the 3D background keeps moving until a reload or a press of its pause button.
