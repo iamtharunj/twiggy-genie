@@ -50,7 +50,51 @@ sequenceDiagram
   S-->>U: the same order
 ```
 
-## Decisions
+## Data model
+
+```mermaid
+erDiagram
+  users ||--o{ tokens : "signs in with"
+  users ||--o| carts : has
+  users ||--o{ cart_items : "puts in cart"
+  users ||--o| groups : "shares a link"
+  users ||--o{ previews : "is shown"
+  users ||--o{ orders : places
+  users ||--o{ messages : "chats in"
+  restaurants ||--o{ dishes : serves
+  restaurants ||--o{ carts : "one per cart"
+  restaurants ||--o{ orders : receives
+  dishes ||--o{ cart_items : "is in"
+  previews ||--o| orders : "becomes at most one"
+  users { uuid id PK
+    text email UK
+    text diet
+    text_array allergens
+    text city
+    int budget }
+  dishes { text id PK
+    text restaurant_id FK
+    text veg_type
+    text_array allergens
+    int price }
+  carts { uuid user_id PK
+    text restaurant_id FK
+    int version }
+  previews { text id PK
+    int cart_version
+    jsonb snapshot
+    int total
+    timestamptz expires_at }
+  orders { text id PK
+    text preview_id UK
+    jsonb items
+    int total
+    timestamptz placed_at }
+```
+
+`previews.id` is the confirmation id. An order keeps its own copy of the items, so a later price change cannot alter a receipt. Status is not stored: it follows from `placed_at` and `cancelled_at`. Passwords and tokens are stored only as hashes. Two more tables stand alone: `events` (one row per tool call) and `rate_limits`. Full schema: [`db/schema.sql`](db/schema.sql).
+
+## Decisions and trade-offs
 
 | Decision | Chosen | Instead of | Why |
 |---|---|---|---|

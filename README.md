@@ -16,6 +16,16 @@ India AI Open, Round 2, AI Engineer track. Architecture: [`ARCHITECTURE.md`](ARC
 5. Add another dish, press **Order with friends** in the cart and open the link in another browser.
 6. Open your profile, create a token, and connect any MCP client.
 
+## Test logins
+On the live site, under **Log in** (shared demo accounts, no real data):
+
+| Email | Password | Profile |
+|---|---|---|
+| `veg@twiggy.example` | `TwiggyDemo2026` | Vegetarian, no peanut, Bengaluru, ₹500 |
+| `nonveg@twiggy.example` | `TwiggyDemo2026` | Non-veg, Mumbai, ₹800 |
+
+**Try it now** needs no login. For a private MCP test token with any profile, use `POST /api/eval/token` ([below](#connect-an-ai-assistant-mcp)).
+
 ## Run locally
 Needs Node 24 (22.18 or later works) and a Postgres database (Neon's free plan is enough).
 
@@ -55,7 +65,7 @@ We placed orders on the live site with MCP Inspector and with a scripted client 
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. All have typed inputs and outputs.
 
-## What is built
+## Feature status
 
 | Brief | State |
 |---|---|
@@ -128,7 +138,17 @@ The first version scored 35 / 40 with real models on 26 Dec. The full 40 have no
 ## Limits
 No payment and no real delivery. Delivery time is an estimate from straight-line distance. Load tested with 25 people only. Development and the live site share one database. Over MCP the server cannot verify that the outside assistant really asked its user before sending `place_order`.
 
-## How AI was used
-Claude Code did the research, wrote most of the code and tests, and ran helper agents for the screens, the evaluation and an attack review. The team set the direction and made the accounts. Numbers in this file come from runs of the scripts here. Some practices, such as testing lost replies and doubtful confirmations, were borrowed as ideas, not code, from a teammate's project, [Delivery-NDR-Rescue](https://github.com/avaramahmood/Delivery-NDR-Rescue).
+## AI usage log
+
+| Part | AI used | People |
+|---|---|---|
+| Research and design | Claude Code read papers and docs, and compared options | Set the direction, supplied the brief |
+| Code and tests | Claude Code (Claude Sonnet and Opus) wrote most of both, with helper agents for the screens, the evaluation and an attack review | Chose the features, made the accounts, tried the app |
+| Interface update (pull request #1) | Claude Code reviewed, tested and merged it | Contributed by the team; authors are in the commit history |
+| Taste, sugar, salt and fat tables | Written by Claude from general knowledge | Found the problem by testing; no dietitian has checked them |
+| Hindi, Hinglish and Tamil phrases | Written by Claude | Not yet checked by a native speaker |
+| Inside the app | Gemini and Groq models understand requests; they cannot place orders | |
+
+Numbers in this file come from runs of the scripts here. Some practices, such as testing lost replies and doubtful confirmations, were borrowed as ideas, not code, from a teammate's project, [Delivery-NDR-Rescue](https://github.com/avaramahmood/Delivery-NDR-Rescue).
 
 The dataset in `data/` is the one the organisers supplied.
