@@ -22,7 +22,7 @@ Needs Node 24 (22.18 or later works) and a Postgres database (Neon's free plan i
 git clone https://github.com/iamtharunj/twiggy-genie && cd twiggy-genie
 npm ci
 cp .env.example .env.local   # fill in DATABASE_URL, and at least one model key
-npm run seed                 # 120 restaurants, 3,000 dishes
+npm run seed                 # 120 restaurants, 3,000 dishes; for a hosted database see Tests below
 npm run dev                  # web app, /api and /mcp on http://localhost:3000
 ```
 
@@ -75,7 +75,7 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `vie
 ## Tests
 
 ```bash
-npm test                     # 47 tests: rules, ordering, confirmation, group link, attacks, failing models
+npm test                     # 51 tests: rules, ordering, confirmation, group link, attacks, failing models, database guard
 npm run smoke -- <url>       # a real MCP client, old and new protocol
 npm run load -- <url> 25     # many people ordering at once
 npm run eval -- --no-llm     # 40 sample intents end to end, free
@@ -89,9 +89,11 @@ docker compose up -d --wait  # Postgres 17 on 127.0.0.1:54329, from compose.yaml
 # .env.local: DATABASE_URL=postgresql://twiggy:pass@127.0.0.1:54329/twiggy_local
 npm run seed
 npm test
-npm run test:e2e             # builds, then orders in a real browser; refuses a database that is not on localhost
+npm run test:e2e             # builds, then orders in a real browser
 docker compose down          # stop it; add -v to erase its data too
 ```
+
+`npm test`, `npm run seed`, `npm run eval` and `npm run test:e2e` write to the database, so they refuse any `DATABASE_URL` that is not plainly on localhost. To load the menu into a hosted database on purpose: `node --env-file=.env.local scripts/seed.ts`.
 
 GitHub Actions runs a secret scan, the tests, a build and the MCP smoke test on every push.
 

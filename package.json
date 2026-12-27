@@ -35,10 +35,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "seed": "node --env-file-if-exists=.env.local scripts/seed.ts",
-    "test": "node --env-file-if-exists=.env.local --test --test-concurrency=4 \"test/**/*.test.ts\"",
+    "seed": "node --env-file-if-exists=.env.local --import ./scripts/require-local-db.ts scripts/seed.ts",
+    "test": "node --env-file-if-exists=.env.local --import ./scripts/require-local-db.ts --test --test-concurrency=4 \"test/**/*.test.ts\"",
     "test:e2e": "playwright test",
-    "eval": "node --env-file-if-exists=.env.local scripts/eval.ts",
+    "eval": "node --env-file-if-exists=.env.local --import ./scripts/require-local-db.ts scripts/eval.ts",
     "smoke": "node scripts/smoke.ts",
     "load": "node scripts/load.ts",
     "ops": "node --env-file-if-exists=.env.local scripts/ops.ts"

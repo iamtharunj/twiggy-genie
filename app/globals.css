@@ -54,7 +54,7 @@ code, pre { display: block; margin: 0; padding: 10px; background: var(--steel); 
 .mark.nonveg { color: var(--nonveg); }
 .motion { position: fixed; z-index: 1; top: 10px; right: calc(var(--side, 0px) + 12px); width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--on-leaf-2); --focus: var(--marigold); display: grid; place-items: center; }
 .motion:hover { color: #fff; background: #ffffff1a; }
-.motion svg, .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.motion svg, .icon svg, .latest svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (min-width: 861px) { :root:has(.app) { --side: 380px; } }
 @media (min-width: 861px) and (max-width: 1100px) { :root:has(.app) { --side: 320px; } }
@@ -154,9 +154,10 @@ legend .hint { font-weight: 400; }
 .chip { flex: none; min-height: 44px; padding: 5px 16px; border: 1px solid #ffffff40; border-radius: 999px; background: #042017b3; color: var(--on-leaf); font-size: .95rem; transition: border-color .15s, transform .2s var(--ease); }
 .chip:hover:not(:disabled) { border-color: var(--marigold); transform: translateY(-1px); }
 .chip:disabled { color: var(--on-leaf-2); }
-/* takes no room of its own, so the conversation does not move when it appears */
-.latest { position: relative; z-index: 1; height: 0; --focus: var(--marigold); }
-.latest .chip { position: absolute; bottom: 8px; left: 50%; translate: -50%; background: var(--leaf-9); }
+/* keeps its place when hidden, so nothing else, least of all "Confirm order", is ever under a finger that was on it */
+.latest { width: 44px; margin-bottom: 3px; padding: 0; display: grid; place-items: center; border-color: var(--marigold); visibility: hidden; }
+.latest.on { visibility: visible; }
+.thread[data-moving] .confirm { pointer-events: none; }
 .composer form { display: flex; gap: 4px; align-items: center; background: var(--surface); border-radius: 999px; padding: 6px; --focus: var(--ink); }
 .composer form:focus-within { box-shadow: 0 0 0 3px var(--marigold); }
 .composer input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; outline: 0 !important; padding-inline: 10px !important; }

@@ -1,11 +1,10 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import { assertLocalDb } from './scripts/local-db.ts';
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local'); // a DATABASE_URL already in the shell wins, as in CI
 
-// These tests create orders and delete users, so they refuse any database that is not on this computer.
-const host = URL.parse(process.env.DATABASE_URL ?? '')?.hostname ?? '';
-if (!['localhost', '127.0.0.1'].includes(host)) throw new Error('E2E tests need a DATABASE_URL on localhost. See "Tests" in README.md.');
+assertLocalDb(process.env.DATABASE_URL); // these tests create orders and delete users
 
 const url = 'http://localhost:3100';
 

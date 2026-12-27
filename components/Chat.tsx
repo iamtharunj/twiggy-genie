@@ -80,7 +80,16 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
     t.scrollTo({ top: t.scrollHeight, behavior: smooth && !calm() ? 'smooth' : 'instant' });
     lastTop.current = t.scrollTop; // scroll events come late, and one event can cover our move and theirs
   }
+  // While the conversation moves, and for a moment after, "Confirm order" can slide under a finger that meant something else. It takes no taps then.
+  const calmed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function moved() {
+    const t = thread.current!;
+    t.dataset.moving = '';
+    clearTimeout(calmed.current);
+    calmed.current = setTimeout(() => { delete t.dataset.moving; }, 400);
+  }
   function onScroll() {
+    moved();
     const { scrollTop, scrollHeight, clientHeight } = thread.current!;
     const left = scrollHeight - clientHeight - scrollTop;
     // Only a person moves up: our own scrolling goes down. 4 px allows for rounding and the bounce on iPhones.
@@ -96,7 +105,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
   }, [msgs]);
   // The phone's keyboard and the row of suggestions change the height of the thread without a new message.
   useEffect(() => {
-    const watch = new ResizeObserver(() => { if (following.current) toEnd(false); });
+    const watch = new ResizeObserver(() => { moved(); if (following.current) toEnd(false); });
     watch.observe(thread.current!);
     return () => watch.disconnect();
   }, []);
@@ -213,6 +222,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
       : [...(cart?.items.length ? ['Show my bill'] : []), ...(live ? ['Where is my order?'] : []), ...(!cart?.items.length && orders.length ? ['Order my usual'] : [])];
 
   const stale = !!pending && !!cart && cart.total !== pending.total;
+  useEffect(moved, [pending?.confirmation_id, stale]); // the button has just appeared
   const confirm = pending && (stale ? (
     <div className="confirm">
       <p>Your cart changed after that bill.</p>
@@ -266,11 +276,6 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
         {error && <div className="error" role="alert"><p>{error}</p><button className="btn" onClick={() => void load()}>Reload chat</button></div>}
       </div>
 
-      {away && (
-        <div className="latest">
-          <button className="chip" onClick={() => { follow(true); toEnd(true); thread.current?.focus({ preventScroll: true }); }}>Latest messages <span aria-hidden="true">↓</span></button>
-        </div>
-      )}
       <div className="composer">
         <div className="quick">
           {!empty && <span className="spot" data-stage="rest" aria-hidden="true" />}
@@ -278,6 +283,11 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, i
           {chips.map((c) => <button key={c} className="chip" disabled={busy || msgs === null} onClick={() => void send(c)}>{c}</button>)}
           {!!msgs?.length && <button className="chip" disabled={busy} onClick={clear}>New chat</button>}
           </div>
+          {!empty && (
+            <button className={`chip latest ${away ? 'on' : ''}`} aria-label="Latest messages" title="Latest messages" onClick={() => { follow(true); toEnd(true); thread.current?.focus({ preventScroll: true }); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>
+            </button>
+          )}
         </div>
         {voice.problem && <p className="error" role="alert">{voice.problem}</p>}
         <form onSubmit={submit}>

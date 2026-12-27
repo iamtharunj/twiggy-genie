@@ -66,6 +66,34 @@ for (const [name, size] of Object.entries({ phone: SIZES.phone, desktop: SIZES.d
   });
 });
 
+for (const [name, size] of Object.entries({ phone: SIZES.phone, desktop: SIZES.desktop })) test.describe(`Confirm order stays away, ${name}`, () => {
+  test.use({ ...size, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('it is never where "Latest messages" is or was, and takes no tap while moving', async ({ page }) => {
+    await signedIn(page);
+    for (const by of [90, 160, 300, 900]) {
+      await expect.poll(() => left(page)).toBeLessThan(2);
+      await up(page, by);
+      const under = await latest(page).evaluate(async (b: HTMLElement) => {
+        const { left, top, width, height } = b.getBoundingClientRect();
+        const confirm = [...document.querySelectorAll<HTMLElement>('.confirm button')].at(-1)!;
+        const seen = { there: 0, moving: 0 };
+        b.click();
+        for (const end = performance.now() + 700; performance.now() < end;) {
+          await new Promise(requestAnimationFrame);
+          const at = confirm.getBoundingClientRect();
+          if (document.elementFromPoint(left + width / 2, top + height / 2)?.closest('.confirm')) seen.there++;
+          if (document.querySelector('[data-moving]') && document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) === confirm) seen.moving++;
+        }
+        return seen;
+      });
+      expect(under, `${by} px from the end`).toEqual({ there: 0, moving: 0 });
+    }
+    await page.getByRole('button', { name: /^Confirm order/ }).click(); // at rest it works
+    await expect(page.locator('.msg.user').last()).toHaveText('yes');
+  });
+});
+
 test('a real wheel stops the following in the middle of a reply', async ({ page }) => {
   await signedIn(page);
   await say(page);
@@ -164,7 +192,9 @@ const targets = (page: Page) => page.evaluate(() => {
     .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]')).map((e) => ({ e, r: e.getBoundingClientRect() }));
   const name = (e: HTMLElement) => `${e.className || e.tagName}: ${(e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 25)}`;
   const small = all.filter(({ r }) => r.width < 43.9 || r.height < 43.9).map(({ e, r }) => `${name(e)} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`);
-  const overlap = all.flatMap(({ e, r }, i) => all.slice(i + 1).filter((o) => o.e.parentElement === e.parentElement || o.e.closest('ol, ul') === e.closest('ol, ul'))
+  // On phones the row of suggestions scrolls sideways: only the part inside it can be tapped.
+  const seen = all.map(({ e, r }) => { const row = e.closest('.chips')?.getBoundingClientRect(); return { e, r: row ? { top: r.top, bottom: r.bottom, left: Math.max(r.left, row.left), right: Math.min(r.right, row.right) } : r }; });
+  const overlap = seen.flatMap(({ e, r }, i) => seen.slice(i + 1).filter((o) => o.e.parentElement === e.parentElement || o.e.closest('ol, ul') === e.closest('ol, ul'))
     .filter((o) => e.closest('ol, ul, .row, .chips, form') && Math.min(r.right, o.r.right) - Math.max(r.left, o.r.left) > 1 && Math.min(r.bottom, o.r.bottom) - Math.max(r.top, o.r.top) > 1).map((o) => `${name(e)} / ${name(o.e)}`));
   return { small: [...new Set(small)], overlap: [...new Set(overlap)], sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 });

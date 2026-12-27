@@ -1,5 +1,5 @@
 // The whole journey in a real browser: guest, search, dish, bill, a "yes" that is not one, order, delivery.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { sha256 } from '../src/lib/auth.ts';
 import { db } from '../src/lib/db.ts';
 
@@ -12,17 +12,14 @@ test.afterEach(async () => {
   userId = undefined;
 });
 
-test('a guest orders a safe dish, and only a plain yes places it', async ({ page, context }) => {
-  await page.route('**/api/weather', (r) => r.fulfill({ json: { weather: null } })); // the real one asks an outside service
-  const orders = async () => (await db().query('select items, total from orders where user_id=$1', [userId])).rows;
-  const send = async (text: string) => {
-    await page.getByLabel('Message Genie').fill(text);
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-  };
-  const bill = page.getByRole('region', { name: /^Bill from/ }).last();
-  const confirm = page.getByRole('button', { name: /^Confirm order/ });
-  const cart = page.getByRole('complementary', { name: 'Cart and orders' });
+const orders = async () => (await db().query('select items, total from orders where user_id=$1', [userId])).rows;
+const write = async (page: Page, text: string) => {
+  await page.getByLabel('Message Genie').fill(text);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+};
 
+async function enterAsGuest(page: Page) {
+  await page.route('**/api/weather', (r) => r.fulfill({ json: { weather: null } })); // the real one asks an outside service
   await page.goto('/');
   await page.getByRole('radio', { name: 'Vegetarian Veg', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Peanut' }).check();
@@ -30,9 +27,17 @@ test('a guest orders a safe dish, and only a plain yes places it', async ({ page
   await page.getByRole('button', { name: 'Try it now' }).click();
   await expect(page.getByRole('heading', { name: /What shall we eat/ })).toBeVisible();
 
-  const session = (await context.cookies()).find((c) => c.name === 'tw_session')!.value;
+  const session = (await page.context().cookies()).find((c) => c.name === 'tw_session')!.value;
   userId = (await db().query('select user_id from tokens where hash=$1', [sha256(session)])).rows[0].user_id;
+}
 
+test('a guest orders a safe dish, and only a plain yes places it', async ({ page }) => {
+  const send = (text: string) => write(page, text);
+  const bill = page.getByRole('region', { name: /^Bill from/ }).last();
+  const confirm = page.getByRole('button', { name: /^Confirm order/ });
+  const cart = page.getByRole('complementary', { name: 'Cart and orders' });
+
+  await enterAsGuest(page);
   await send('kuch spicy khilao 300 ke andar');
   const dishes = page.getByRole('list', { name: 'Dishes to choose from' }).getByRole('button');
   await expect(dishes).toHaveCount(3);
@@ -67,4 +72,36 @@ test('a guest orders a safe dish, and only a plain yes places it', async ({ page
   expect(await orders()).toHaveLength(1);
 
   await expect(cart.getByText('Past orders (1)')).toBeVisible({ timeout: 20_000 }); // the server pushes it to delivered
+});
+
+test.describe('on a phone, with normal motion', () => {
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('a late tap where "Latest messages" was places no order', async ({ page }) => {
+    await enterAsGuest(page);
+    await write(page, 'kuch spicy khilao 300 ke andar');
+    await page.getByRole('list', { name: 'Dishes to choose from' }).getByRole('button').first().tap();
+    const confirm = page.getByRole('button', { name: /^Confirm order/ });
+    await expect(confirm).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New chat' })).toBeEnabled();
+    const scroll = (by: number) => page.getByRole('log').evaluate((t, by) => t.scrollBy({ top: by, behavior: 'instant' }), by);
+    await expect.poll(() => page.getByRole('log').evaluate((t) => t.scrollHeight - t.clientHeight - t.scrollTop)).toBeLessThan(2); // the glide has ended
+
+    const latest = page.getByRole('button', { name: 'Latest messages' });
+    await scroll(-250);
+    await expect(latest).toBeVisible();
+    const box = (await latest.boundingBox())!;
+    for (let i = 0; i < 80 && await latest.count(); i++) { await scroll(5); await page.waitForTimeout(30); }
+    await expect(latest).toHaveCount(0);
+    for (const pause of [0, 600]) { // at once, and after everything has come to rest
+      await page.waitForTimeout(pause);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    await page.waitForTimeout(1500); // time for an order to be placed, if the tap had asked for one
+    expect(await orders()).toHaveLength(0);
+    await expect(confirm).toBeVisible();
+
+    await confirm.tap();
+    await expect.poll(async () => (await orders()).length).toBe(1);
+  });
 });
