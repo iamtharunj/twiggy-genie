@@ -5,6 +5,7 @@ import { api, isActive, request, rupee, type Bill, type Cart, type Offer, type O
 import { stage } from './Backdrop';
 import { BillCard, DishCards, Markdown, Trace } from './Reply';
 import { foodIn, foodOf } from './scene/kinds';
+import { Skeleton } from './ui';
 import { useVoice, VOICES } from './voice';
 
 type Meta = { pending?: Pending; offer?: Offer[]; notices?: string[]; tools?: ToolEvent[]; model?: string; tokens?: number };
@@ -12,6 +13,7 @@ type Msg = Meta & { role: 'user' | 'assistant' | 'push'; content: string; error?
 type Saved = { messages: { id: number; role: 'user' | 'assistant'; content: string; meta: Meta }[] };
 type Weather = { temp: number; raining: boolean } | null;
 
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** First ideas, from the hour in India, the weather and the profile. */
@@ -31,9 +33,9 @@ function ideas(user: User, sky: Weather, hasOrders: boolean) {
 /** The bill card shows the items and the button, so the same words are not repeated above it. Voice and other clients still get them. */
 const aboveBill = (m: Msg) => { const at = m.pending ? m.content.indexOf(m.pending.bill) : -1; return at < 0 ? m.content : m.content.slice(0, at); };
 
-type Props = { user: User; first?: string; cart: Cart | null; orders: Order[]; pushed?: Order; refresh: () => Promise<void>; reloadUser: () => Promise<void> };
+type Props = { user: User; first?: string; cart: Cart | null; orders: Order[]; pushed?: Order; refresh: () => Promise<void>; reloadUser: () => Promise<void>; inert: boolean };
 
-export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }: Props) {
+export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser, inert }: Props) {
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
@@ -43,6 +45,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
   const thread = useRef<HTMLDivElement>(null);
   const sending = useRef(false);
   const lastId = useRef(0);
+  const past = useRef(0); // messages that were there when the chat opened: only later ones move in
   const voice = useVoice((t) => void send(t));
 
   const load = useCallback(async () => {
@@ -50,6 +53,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
     try {
       const h = await api<Saved>('chat');
       lastId.current = h.messages.at(-1)?.id ?? 0;
+      past.current = h.messages.length;
       setMsgs(h.messages.map((m) => ({ role: m.role, content: m.content, ...m.meta })));
       return true;
     } catch (e) {
@@ -68,7 +72,46 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
     api<{ weather: Weather }>('weather').then((w) => setSky(w.weather), () => {});
   });
 
-  useEffect(() => { thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: 'smooth' }); }, [msgs]);
+  // The view follows the conversation until the person scrolls up to read, and again once they are back at the end.
+  const [away, setAway] = useState(false);
+  const following = useRef(true);
+  const lastTop = useRef(0);
+  const count = useRef(0);
+  const follow = (on: boolean) => { following.current = on; setAway(!on); };
+  function toEnd(smooth: boolean) {
+    const t = thread.current!;
+    t.scrollTo({ top: t.scrollHeight, behavior: smooth && !calm() ? 'smooth' : 'instant' });
+    lastTop.current = t.scrollTop; // scroll events come late, and one event can cover our move and theirs
+  }
+  // While the conversation moves, and for a moment after, "Confirm order" can slide under a finger that meant something else. It takes no taps then.
+  const calmed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function moved() {
+    const t = thread.current!;
+    t.dataset.moving = '';
+    clearTimeout(calmed.current);
+    calmed.current = setTimeout(() => { delete t.dataset.moving; }, 400);
+  }
+  function onScroll() {
+    moved();
+    const { scrollTop, scrollHeight, clientHeight } = thread.current!;
+    const left = scrollHeight - clientHeight - scrollTop;
+    // Only a person moves up: our own scrolling goes down. 4 px allows for rounding and the bounce on iPhones.
+    if (scrollTop < lastTop.current && left > 4) follow(false);
+    else if (left <= 4 || (scrollTop > lastTop.current && left <= 80)) follow(true);
+    lastTop.current = scrollTop;
+  }
+  useEffect(() => {
+    const added = (msgs?.length ?? 0) > count.current;
+    count.current = msgs?.length ?? 0;
+    onScroll(); // they may have moved a moment ago, with the event still to come
+    if (following.current) toEnd(added); // glide to a new message; growing text is followed without a glide that restarts on every word
+  }, [msgs]);
+  // The phone's keyboard and the row of suggestions change the height of the thread without a new message.
+  useEffect(() => {
+    const watch = new ResizeObserver(() => { moved(); if (following.current) toEnd(false); });
+    watch.observe(thread.current!);
+    return () => watch.disconnect();
+  }, []);
 
   // While typing a dish into an empty chat, that dish comes forward on the stage.
   const typed = foodIn(text);
@@ -104,6 +147,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
     const message = input.trim();
     if (!message || sending.current) return;
     sending.current = true;
+    follow(true); // their own message is always shown
     setBusy(true);
     setText('');
     setAnnounce('');
@@ -161,7 +205,9 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
     if (!window.confirm('Clear this chat? Your cart and orders stay.')) return;
     try {
       await api('chat', 'DELETE');
+      past.current = 0;
       setMsgs([]);
+      follow(true);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -180,6 +226,7 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
       : [...(cart?.items.length ? ['Show my bill'] : []), ...(live ? ['Where is my order?'] : []), ...(!cart?.items.length && orders.length ? ['Order my usual'] : [])];
 
   const stale = !!pending && !!cart && cart.total !== pending.total;
+  useEffect(moved, [pending?.confirmation_id, stale]); // the button has just appeared
   const confirm = pending && (stale ? (
     <div className="confirm">
       <p>Your cart changed after that bill.</p>
@@ -194,9 +241,10 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
   ));
 
   return (
-    <main className="chat">
-      <div className="thread" ref={thread} role="log" aria-live="off" aria-label="Conversation" tabIndex={0}>
+    <main className="chat" inert={inert}>
+      <div className="thread" ref={thread} onScroll={onScroll} role="log" aria-live="off" aria-label="Conversation" tabIndex={0}>
         {msgs === null && !error && <p className="loading on-dark" role="status">Loading your chat</p>}
+        {msgs === null && !error && <Skeleton kind="talk" count={4} />}
         {empty && (
           <div className="hello">
             <div className="stage" data-stage="hero" aria-hidden="true" />
@@ -205,12 +253,13 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
           </div>
         )}
         {msgs?.map((m, i) => {
-          if (m.role === 'user') return <p key={i} className="msg user" dir="auto">{m.content}</p>;
-          if (m.role === 'push') return <p key={i} className="msg push" dir="auto">{m.content}</p>;
+          const fresh = i >= past.current ? 'fresh' : '';
+          if (m.role === 'user') return <p key={i} className={`msg user ${fresh}`} dir="auto">{m.content}</p>;
+          if (m.role === 'push') return <p key={i} className={`msg push ${fresh}`} dir="auto">{m.content}</p>;
           const bill = m.tools?.findLast((t) => t.ok && t.name === 'preview_order')?.result as Bill | undefined;
           const now = m.role === last?.role && said.at(-1) === m;
           return (
-            <div key={i} className="msg genie" dir="auto">
+            <div key={i} className={`msg genie ${fresh}`} dir="auto">
               <div className="say">
                 {m.notices?.map((n) => <p key={n} className="notice">{n}</p>)}
                 {!!m.tools?.length && <Trace tools={m.tools} />}
@@ -240,6 +289,11 @@ export function Chat({ user, first, cart, orders, pushed, refresh, reloadUser }:
           {chips.map((c) => <button key={c} className="chip" disabled={busy || msgs === null} onClick={() => void send(c)}>{c}</button>)}
           {!!msgs?.length && <button className="chip" disabled={busy} onClick={clear}>New chat</button>}
           </div>
+          {!empty && (
+            <button className={`chip latest ${away ? 'on' : ''}`} aria-label="Latest messages" title="Latest messages" onClick={() => { follow(true); toEnd(true); thread.current?.focus({ preventScroll: true }); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>
+            </button>
+          )}
         </div>
         {voice.problem && <p className="error" role="alert">{voice.problem}</p>}
         <form onSubmit={submit}>

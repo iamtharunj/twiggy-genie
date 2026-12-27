@@ -13,8 +13,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@neon/config": "^1.20.0",
-    "@neon/env": "^2.2.1",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
@@ -33,9 +33,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "seed": "node --env-file-if-exists=.env.local scripts/seed.ts",
-    "test": "node --env-file-if-exists=.env.local --test --test-concurrency=4 \"test/**/*.test.ts\"",
-    "eval": "node --env-file-if-exists=.env.local scripts/eval.ts",
+    "seed": "node --env-file-if-exists=.env.local --import ./scripts/require-local-db.ts scripts/seed.ts",
+    "test": "node --env-file-if-exists=.env.local --import ./scripts/require-local-db.ts --test --test-concurrency=4 \"test/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "eval": "node --env-file-if-exists=.env.local --import ./scripts/require-local-db.ts scripts/eval.ts",
     "smoke": "node scripts/smoke.ts",
     "load": "node scripts/load.ts",
     "ops": "node --env-file-if-exists=.env.local scripts/ops.ts"

@@ -1,5 +1,8 @@
 import { ALLERGENS, CITIES, DIETS } from './api';
 
+/** Grey shapes where content is about to appear. The words beside it speak for screen readers. */
+export const Skeleton = ({ kind, count = 3 }: { kind: 'talk' | 'lines' | 'cards'; count?: number }) => <div className={`skeleton ${kind}`} aria-hidden="true">{Array.from({ length: count }, (_, i) => <span key={i} />)}</div>;
+
 /** The square veg / non-veg mark used on Indian food labels. */
 export function Mark({ type }: { type: string }) {
   const veg = type === 'veg';

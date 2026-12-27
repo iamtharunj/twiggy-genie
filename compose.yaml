@@ -1,0 +1,11 @@
+# A throwaway Postgres for development and tests. Reachable from this computer only, and never the live database.
+name: twiggy-genie-local
+services:
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: twiggy, POSTGRES_PASSWORD: pass, POSTGRES_DB: twiggy_local }
+    ports: ['127.0.0.1:54329:5432']
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck: { test: 'pg_isready -h 127.0.0.1 -U twiggy -d twiggy_local', interval: 1s, retries: 30 }
+volumes:
+  db:

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Offer } from './api';
 import { Backdrop } from './Backdrop';
 import { DishCards } from './Reply';
-import { DietFields, Mark } from './ui';
+import { DietFields, Mark, Skeleton } from './ui';
 
 type Friend = { name: string; diet: string; allergens: string[] };
 type View = { host: string; city: string; restaurant: string | null; open: boolean; items: { name: string; quantity: number; veg_type: string; added_by: string[] }[]; dishes: Offer[] };
@@ -73,6 +73,7 @@ export function Group({ code }: { code: string }) {
         <div className="stage" data-stage="hero" aria-hidden="true" />
         {error && <div className="error" role="alert"><p>{error}</p><button className="btn" onClick={() => void load()}>Try again</button></div>}
         {!view && !error && <p className="loading on-dark" role="status">Opening the group order</p>}
+        {!view && !error && <Skeleton kind="cards" />}
         {view && !me && (
           <form className="card" onSubmit={enter}>
             <label className="field">Your name<input name="name" autoComplete="given-name" required maxLength={20} /></label>

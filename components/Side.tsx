@@ -2,31 +2,54 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, ApiError, isActive, rupee, type Cart, type Line, type Order } from './api';
 import { foodOf } from './scene/kinds';
-import { Mark } from './ui';
+import { Mark, Skeleton } from './ui';
 
 const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 const NAMES: Record<string, string> = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Being prepared', OUT_FOR_DELIVERY: 'Out for delivery', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
 const day = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
-type Props = { cart: Cart | null; orders: Order[]; error: string; refresh: () => Promise<void> };
+type Props = { cart: Cart | null; orders: Order[]; error: string; refresh: () => Promise<void>; open: boolean; setOpen: (open: boolean) => void };
+
+/** A number that gives a small hop when it changes, and none when it first appears. */
+function Tick({ value, label }: { value: string | number; label?: string }) {
+  const first = useRef<string | number>(value);
+  if (first.current !== value) first.current = '';
+  return <span key={value} className={first.current === value ? undefined : 'tick'} aria-label={label}>{value}</span>;
+}
 
 /** Right-hand panel on wide screens, bottom sheet on phones. */
-export function CartSheet({ cart, orders, error, refresh }: Props) {
-  const [open, setOpen] = useState(false);
+export function CartSheet({ cart, orders, error, refresh, open, setOpen }: Props) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [copied, setCopied] = useState(false);
   const close = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     close.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const wide = matchMedia('(min-width: 861px)'); // turned or widened: the sheet is a panel again, and must not block the page
+    const widened = () => setOpen(false);
     window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [open]);
+    wide.addEventListener('change', widened);
+    return () => {
+      window.removeEventListener('keydown', esc);
+      wide.removeEventListener('change', widened);
+      opener.current?.focus();
+    };
+  }, [open, setOpen]);
+
+  // A button that is disabled while it works drops the keyboard's place. Give it back, or go to Close if the button is gone.
+  const pressed = useRef<HTMLElement>(null);
+  const start = () => { pressed.current = document.activeElement as HTMLElement; setBusy(true); };
+  useEffect(() => {
+    if (busy || !pressed.current) return;
+    if (document.activeElement === document.body) (pressed.current.isConnected ? pressed.current : close.current)?.focus();
+    pressed.current = null;
+  }, [busy]);
 
   async function act(path: string, method: string, body?: unknown) {
-    setBusy(true);
+    start();
     setProblem('');
     try {
       await api(path, method, body);
@@ -46,7 +69,7 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
   }, [group, refresh]);
 
   async function share() {
-    setBusy(true);
+    start();
     setProblem('');
     try {
       const code = group ?? (await api<{ code: string }>('group', 'POST')).code;
@@ -73,21 +96,21 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
       </div>
       <div className="qty">
         <button disabled={busy} aria-label={`One less ${i.name}`} onClick={() => act('cart', 'DELETE', { dish_id: i.dish_id, quantity: 1 })}>−</button>
-        <span aria-label={`Quantity ${i.quantity}`}>{i.quantity}</span>
+        <Tick value={i.quantity} label={`Quantity ${i.quantity}`} />
         <button disabled={busy || i.quantity >= 50} aria-label={`One more ${i.name}`} onClick={() => act('cart', 'POST', { dish_id: i.dish_id, quantity: 1 })}>+</button>
       </div>
-      <p className="amount">{rupee(i.line_total)}</p>
+      <p className="amount"><Tick value={rupee(i.line_total)} /></p>
     </li>
   );
 
   return (
     <>
-      <button className="cartbar" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="side">
-        <span>{live.length ? `Order: ${NAMES[live[0].status]}` : count ? `${count} item${count > 1 ? 's' : ''} · ${rupee(cart!.total)}` : 'Your cart is empty'}</span>
+      <button ref={opener} className="cartbar" onClick={() => setOpen(true)} inert={open} aria-haspopup="dialog" aria-expanded={open} aria-controls="side">
+        <Tick key={String(!!cart)} value={live.length ? `Order: ${NAMES[live[0].status]}` : count ? `${count} item${count > 1 ? 's' : ''} · ${rupee(cart!.total)}` : cart ? 'Your cart is empty' : error ? 'Could not load your cart' : 'Loading cart…'} />
         <span>{live.length ? 'Track' : 'View cart'}</span>
       </button>
-      {open && <div className="scrim" onClick={() => setOpen(false)} />}
-      <aside id="side" className={`side ${open ? 'open' : ''}`} aria-label="Cart and orders">
+      <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
+      <div id="side" className={`side ${open ? 'open' : ''}`} role={open ? 'dialog' : 'complementary'} aria-modal={open || undefined} aria-label="Cart and orders">
         <button ref={close} className="btn quiet close" onClick={() => setOpen(false)}>Close</button>
         {error && <div className="error" role="alert"><p>{error}</p><button className="btn" onClick={() => void refresh()}>Retry</button></div>}
         {problem && <p className="error" role="alert">{problem}</p>}
@@ -113,13 +136,13 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
 
         <section className="card">
           <h2>Your cart</h2>
-          {!cart ? <p className="loading" role="status">Loading cart</p> : !cart.items.length ? (
+          {!cart ? (error ? <p className="hint">Your cart did not load.</p> : <><p className="loading" role="status">Loading cart</p><Skeleton kind="lines" count={2} /></>) : !cart.items.length ? (
             <p className="hint">Nothing yet. Ask Genie for a dish and it shows up here.</p>
           ) : (
             <>
               <p className="hint">{cart.restaurant?.name} · about {cart.eta_minutes} min</p>
               <ul className="lines">{cart.items.map(line)}</ul>
-              <p className="total"><span>Total</span><span>{rupee(cart.total)}</span></p>
+              <p className="total"><span>Total</span><Tick value={rupee(cart.total)} /></p>
               <meter className={cart.over_budget ? 'over' : undefined} min={0} max={cart.budget} value={Math.min(cart.total, cart.budget)} aria-label="Budget used" />
               <p className={cart.over_budget ? 'warn' : 'hint'}>
                 {cart.over_budget ? `${rupee(cart.total - cart.budget)} over your ${rupee(cart.budget)} budget` : `${rupee(cart.budget - cart.total)} left of your ${rupee(cart.budget)} budget`}
@@ -148,7 +171,7 @@ export function CartSheet({ cart, orders, error, refresh }: Props) {
             </ul>
           </details>
         )}
-      </aside>
+      </div>
     </>
   );
 }
