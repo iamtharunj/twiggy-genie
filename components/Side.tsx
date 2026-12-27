@@ -106,7 +106,7 @@ export function CartSheet({ cart, orders, error, refresh, open, setOpen }: Props
   return (
     <>
       <button ref={opener} className="cartbar" onClick={() => setOpen(true)} inert={open} aria-haspopup="dialog" aria-expanded={open} aria-controls="side">
-        <Tick key={String(!!cart)} value={live.length ? `Order: ${NAMES[live[0].status]}` : count ? `${count} item${count > 1 ? 's' : ''} · ${rupee(cart!.total)}` : 'Your cart is empty'} />
+        <Tick key={String(!!cart)} value={live.length ? `Order: ${NAMES[live[0].status]}` : count ? `${count} item${count > 1 ? 's' : ''} · ${rupee(cart!.total)}` : cart ? 'Your cart is empty' : error ? 'Could not load your cart' : 'Loading cart…'} />
         <span>{live.length ? 'Track' : 'View cart'}</span>
       </button>
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
@@ -136,7 +136,7 @@ export function CartSheet({ cart, orders, error, refresh, open, setOpen }: Props
 
         <section className="card">
           <h2>Your cart</h2>
-          {!cart ? <><p className="loading" role="status">Loading cart</p>{!error && <Skeleton kind="lines" count={2} />}</> : !cart.items.length ? (
+          {!cart ? (error ? <p className="hint">Your cart did not load.</p> : <><p className="loading" role="status">Loading cart</p><Skeleton kind="lines" count={2} /></>) : !cart.items.length ? (
             <p className="hint">Nothing yet. Ask Genie for a dish and it shows up here.</p>
           ) : (
             <>

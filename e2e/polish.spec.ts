@@ -92,6 +92,32 @@ test('a failed load shows its error and no placeholder', async ({ page }) => {
   await expect(page.locator('.skeleton')).toHaveCount(0);
 });
 
+for (const [name, width] of [['phone', 390], ['desktop', 1440]] as const) test(`the cart says loading, failed or empty only when it is, ${name}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await signedIn(page);
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  let up = false;
+  await page.route('**/api/cart', async (r) => { await held; return up ? r.fulfill({ json: { ...cart(0), restaurant: null, items: [] } }) : r.abort(); });
+  await page.reload();
+  const bar = page.locator('.cartbar');
+  const panel = page.locator('#side');
+  const says = async (inBar: string, inPanel: string) => {
+    if (name === 'phone') await expect(bar).toHaveText(`${inBar}View cart`);
+    await expect(panel.locator('.card').first()).toHaveText(`Your cart${inPanel}`);
+  };
+  await says('Loading cart…', 'Loading cart'); // the panel's dots are drawn by CSS
+  go();
+  await says('Could not load your cart', 'Your cart did not load.');
+  if (name === 'phone') await bar.click();
+  await expect(panel.getByRole('alert')).toBeVisible();
+  up = true;
+  await panel.getByRole('button', { name: 'Retry' }).click();
+  await says('Your cart is empty', 'Nothing yet. Ask Genie for a dish and it shows up here.');
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  errors.splice(0, errors.length, ...errors.filter((e) => !e.includes('net::ERR_FAILED'))); // the browser's own note about the request this test breaks
+});
+
 test('a laptop zoomed to 400% keeps its cart and profile buttons', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 200 });
   await signedIn(page);
